@@ -61,6 +61,11 @@ main{padding:22px 28px 60px}
 .estrofa{margin:0 0 1.1em}
 .estrofa span{display:block;padding-left:1.1em;text-indent:-1.1em}      /* una línea larga que baja de renglón queda con sangría: se nota que es la misma */
 .estrofa .etq{font:600 .62em 'IBM Plex Mono',monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--herr);margin-bottom:.25em}
+body.sola .cancion h2,body.sola .cancion .autor{display:none}
+body.sola .cancion .letra{margin-top:0}
+body.sola #canciones{grid-template-columns:minmax(0,1fr)}
+body.sola .letra{columns:420px;column-gap:48px}      /* en pantalla ancha la letra de una sola canción se reparte en columnas */
+body.sola .estrofa{break-inside:avoid}
 .arriba{display:inline-flex;align-items:center;min-height:40px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:600}
 .arriba:hover{color:var(--herr)}
 
@@ -94,6 +99,8 @@ footer a{color:inherit}
   .cancion h2{font-size:15pt;break-after:avoid}
   .cancion .autor{break-after:avoid}
   .letra{font-size:12pt}
+  body.sola .letra{columns:auto}
+  body.sola .cab{margin-bottom:6mm}
   .estrofa{break-inside:avoid}
   body.por-hoja .cancion{break-after:page;margin:0}
   body.por-hoja .cancion:last-child{break-after:auto}
@@ -201,10 +208,15 @@ function estrofas(letra, titulo) {
 function pintar(d) {
   const canciones = (Array.isArray(d.canciones) ? d.canciones : []).map(c => ({ titulo: sinExt(c.titulo) || 'Canción', autor: c.autor || '', est: estrofas(c.letra, sinExt(c.titulo)) })).filter(c => c.est.length);
   if (!canciones.length) return avisar('Todavía no hay letras', 'Esta lista aún no tiene canciones con letra. Vuelve a abrir el enlace más tarde.', true);
-  document.title = (d.nombre || 'Letras') + ' · Letras';
+  const sola = !!d.sola && canciones.length === 1;      // el enlace es de una sola canción: su título va arriba y no se repite en la tarjeta
+  const nombre = sola ? canciones[0].titulo : (d.nombre || 'Letras');
+  document.title = nombre + (sola ? ' · Letra' : ' · Letras');
   $('#org').textContent = d.org || ''; $('#org').hidden = !d.org;
-  $('#nombre').textContent = d.nombre || 'Letras';
-  $('#cuenta').textContent = canciones.length === 1 ? '1 canción' : canciones.length + ' canciones';
+  $('#nombre').textContent = nombre;
+  $('#cuenta').textContent = sola ? canciones[0].autor : canciones.length === 1 ? '1 canción' : canciones.length + ' canciones';
+  $('#cuenta').hidden = sola && !canciones[0].autor;
+  document.body.classList.toggle('sola', sola);
+  $('#porHoja').parentNode.hidden = canciones.length < 2;
   const ind = $('#ind'), caja = $('#canciones'); ind.textContent = ''; caja.textContent = '';
   canciones.forEach((c, i) => {
     const li = el('li'), a = el('a'); a.href = '#c' + (i + 1); a.appendChild(el('i', '', String(i + 1))); a.appendChild(el('span', '', c.titulo)); li.appendChild(a); ind.appendChild(li);

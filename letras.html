@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Letras · Yupaletras</title>
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#0C1A2E">
+<script>try{if(localStorage.getItem("yl_letras_tema")==="oscuro")document.documentElement.setAttribute("data-tema","oscuro")}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Yupaletras · letras compartidas (solo lectura, sin sesión). Claro por defecto: es para leer e imprimir. */
+:root{--fs:19px;--herr:#6B35D9;--bg:#E6EAF0;--card:#fff;--tx:#0C1A2E;--bd:#CBD5E1;--mute:#4A5D75;--sombra:0 6px 20px rgba(12,26,46,.08)}
+:root[data-tema="oscuro"]{--herr:#B79CFF;--bg:#10151E;--card:#1A222E;--tx:#F4F7FA;--bd:#2C3A4D;--mute:#9BB0C9;--sombra:0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;font:16px/1.5 'Inter',system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+h1,h2{font-family:'Sora',system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.rot{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+
+/* Barra de arriba: azul marino en los dos modos */
+.barra{position:sticky;top:0;z-index:10;background:#0C1A2E;color:#F4F7FA;display:flex;align-items:center;gap:8px;padding:8px 28px;padding-top:calc(8px + env(safe-area-inset-top))}
+.marca{display:flex;align-items:center;gap:9px;font:800 16px 'Sora',sans-serif;margin-right:auto;min-width:0}
+.marca svg{flex:none}
+.barra button{min-width:44px;min-height:44px;padding:0 10px;border:1px solid #33496A;border-radius:10px;background:transparent;color:#F4F7FA;font-weight:700;font-size:15px}
+.barra button:hover{border-color:#B79CFF}
+.barra button:disabled{opacity:.4;cursor:default}
+
+main{padding:22px 28px 60px}
+.cab h1{font-size:clamp(24px,3vw,34px);margin-top:4px}
+.cab .cuenta{color:var(--mute);margin-top:4px}
+.imp{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+.bt{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border:1px solid var(--herr);border-radius:10px;background:var(--herr);color:#fff;font-weight:700}
+:root[data-tema="oscuro"] .bt{color:#0C1A2E}
+.bt.sec{background:transparent;color:var(--tx);border-color:var(--bd)}
+.marcar{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mute);font-size:15px}
+.marcar input{width:20px;height:20px;accent-color:var(--herr)}
+
+/* Índice */
+#indice{margin-top:22px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px 18px;box-shadow:var(--sombra)}
+#indice ol{list-style:none;margin:8px 0 0;padding:0;columns:300px;column-gap:28px}
+#indice li{break-inside:avoid}
+#indice a{display:flex;gap:10px;align-items:baseline;padding:9px 4px;color:var(--tx);text-decoration:none;font-weight:600;border-bottom:1px solid var(--bd)}
+#indice a:hover{color:var(--herr)}
+#indice a i{flex:none;width:26px;font:600 13px 'IBM Plex Mono',monospace;color:var(--herr);font-style:normal}
+
+/* Canciones: una tarjeta por canción; en pantalla ancha van varias por fila */
+#canciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px;margin-top:18px;align-items:start}
+.cancion{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px 22px 14px;box-shadow:var(--sombra);min-width:0}
+.cancion h2{font-size:calc(var(--fs) * 1.2);line-height:1.25;display:flex;gap:10px;align-items:baseline}
+.cancion h2 i{flex:none;font:600 .7em 'IBM Plex Mono',monospace;color:var(--herr);font-style:normal}
+.cancion .autor{color:var(--mute);font-size:14px;margin:4px 0 0}
+.letra{font-size:var(--fs);line-height:1.5;margin-top:14px;overflow-wrap:anywhere}
+.estrofa{margin:0 0 1.1em}
+.estrofa span{display:block;padding-left:1.1em;text-indent:-1.1em}      /* una línea larga que baja de renglón queda con sangría: se nota que es la misma */
+.estrofa .etq{font:600 .62em 'IBM Plex Mono',monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--herr);margin-bottom:.25em}
+.arriba{display:inline-flex;align-items:center;min-height:40px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:600}
+.arriba:hover{color:var(--herr)}
+
+.aviso{max-width:520px;margin:12vh auto 0;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:28px;text-align:center;box-shadow:var(--sombra)}
+.aviso h1{font-size:20px;margin:14px 0 8px}
+.aviso p{margin:0 0 16px;color:var(--mute)}
+footer{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 28px 28px;color:var(--mute);font-size:13px}
+footer a{color:inherit}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (max-width:700px){
+  .barra{padding-left:14px;padding-right:14px}
+  main{padding:18px 14px 48px}
+  .cancion{padding:18px 16px 10px}
+  #indice{padding:12px 14px}
+  .imp .bt{flex:1 1 100%;justify-content:center}
+}
+
+/* Impresión: tinta negra sobre blanco, sin barra ni índice; opción de una canción por hoja */
+@media print{
+  @page{margin:16mm}
+  :root,:root[data-tema="oscuro"]{--bg:#fff;--card:#fff;--tx:#000;--mute:#333;--herr:#000;--bd:#999;--sombra:none}
+  html{scroll-padding-top:0}
+  body{background:#fff}
+  .barra,.imp,#indice,.arriba,footer{display:none!important}
+  main{padding:0}
+  .cab{margin-bottom:8mm}
+  .cab h1{font-size:20pt}
+  #canciones{display:block;margin:0}
+  .cancion{border:0;border-radius:0;box-shadow:none;padding:0;margin:0 0 9mm}
+  .cancion h2{font-size:15pt;break-after:avoid}
+  .cancion .autor{break-after:avoid}
+  .letra{font-size:12pt}
+  .estrofa{break-inside:avoid}
+  body.por-hoja .cancion{break-after:page;margin:0}
+  body.por-hoja .cancion:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<div class="barra">
+  <div class="marca"><span id="iso"></span><span>Yupaletras</span></div>
+  <button id="bMenos" title="Letra más pequeña" aria-label="Letra más pequeña">A−</button>
+  <button id="bMas" title="Letra más grande" aria-label="Letra más grande">A+</button>
+  <button id="bTema" title="Cambiar entre claro y oscuro" aria-label="Cambiar entre claro y oscuro">☾</button>
+</div>
+
+<main>
+  <div class="aviso" id="aviso">
+    <div id="aIso"></div>
+    <h1 id="aT">Abriendo las letras…</h1>
+    <p id="aM">Un momento.</p>
+    <button class="bt" id="aB" hidden>Reintentar</button>
+  </div>
+
+  <div id="hoja" hidden>
+    <div class="cab">
+      <div class="rot" id="org"></div>
+      <h1 id="nombre"></h1>
+      <div class="cuenta" id="cuenta"></div>
+      <div class="imp">
+        <button class="bt" id="bImp">🖨 Imprimir / PDF</button>
+        <label class="marcar"><input type="checkbox" id="porHoja">Al imprimir, una canción por hoja</label>
+      </div>
+    </div>
+    <nav id="indice" aria-label="Índice de canciones">
+      <div class="rot">Índice</div>
+      <ol id="ind"></ol>
+    </nav>
+    <div id="canciones"></div>
+  </div>
+</main>
+<footer id="pie" hidden><span id="pIso"></span><span>Hecho con Yupaletras · <a href="https://yupasoft.github.io/" target="_blank" rel="noopener">Yupasoft</a></span></footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   YUPALETRAS · letras compartidas
+   Página pública de solo lectura: se abre con letras.html?c=<código de la lista>. No pide usuario ni clave.
+   Llama a una sola función de la base, yl_letras(código), que entrega el nombre de la lista y la letra de cada canción.
+   La letra va de corrido: cada bloque separado por una línea en blanco (una diapositiva) es una estrofa.
+   ===================================================================== */
+const SB_URL = 'https://ylwqztypjilecjwywawd.supabase.co', SB_KEY = 'sb_publishable_oHr1AqDbKi_lileKrmkhMg_4T6zYJ7E';
+const $ = s => document.querySelector(s);
+const CODIGO = new URLSearchParams(location.search).get('c') || '';
+const LABEL = /^[\[(]?\s*(coro|verso|estrofa|puente|pre-?\s?coro|intro|interludio|final|outro|estribillo|chorus|verse|bridge)\s*\d*\s*[\])]?\s*:?\s*(x\s*\d+)?$/i;
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function isotipo(px) {
+  let r = '';
+  for (let c = 0; c < 4; c++) for (let f = 0; f < 4; f++) {
+    const llena = f >= 3 - c;
+    r += llena ? `<rect x="${c * 27}" y="${f * 27}" width="20" height="20" rx="5.5" fill="${c === 3 && f === 0 ? '#F2A93B' : '#2ED3B7'}"/>`
+      : `<rect x="${c * 27 + 1.6}" y="${f * 27 + 1.6}" width="16.8" height="16.8" rx="4.5" fill="none" stroke="currentColor" stroke-width="3.2" opacity=".3"/>`;
+  }
+  return `<svg viewBox="0 0 101 101" width="${px}" height="${px}" role="img" aria-label="Yupasoft">${r}</svg>`;
+}
+$('#iso').innerHTML = isotipo(24); $('#aIso').innerHTML = isotipo(40); $('#pIso').innerHTML = isotipo(16);
+
+/* ---------- Tamaño de letra y tema: se recuerdan en este equipo ---------- */
+const FS_MIN = 15, FS_MAX = 31, FS_PASO = 2;
+let fs = 19; try { const g = +localStorage.getItem('yl_letras_fs'); if (g >= FS_MIN && g <= FS_MAX) fs = g; } catch (e) { }
+function ponerFs() {
+  document.documentElement.style.setProperty('--fs', fs + 'px');
+  $('#bMenos').disabled = fs <= FS_MIN; $('#bMas').disabled = fs >= FS_MAX;
+  try { localStorage.setItem('yl_letras_fs', String(fs)); } catch (e) { }
+}
+$('#bMenos').onclick = () => { fs = Math.max(FS_MIN, fs - FS_PASO); ponerFs(); };
+$('#bMas').onclick = () => { fs = Math.min(FS_MAX, fs + FS_PASO); ponerFs(); };
+ponerFs();
+const oscuro = () => document.documentElement.getAttribute('data-tema') === 'oscuro';
+function pintarTema() { $('#bTema').textContent = oscuro() ? '☀' : '☾'; }
+$('#bTema').onclick = () => {
+  const o = oscuro(); if (o) document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema', 'oscuro');
+  try { localStorage.setItem('yl_letras_tema', o ? 'claro' : 'oscuro'); } catch (e) { } pintarTema();
+};
+pintarTema();
+
+/* ---------- Imprimir ---------- */
+try { $('#porHoja').checked = localStorage.getItem('yl_letras_hoja') === '1'; } catch (e) { }
+const ponerHoja = () => { document.body.classList.toggle('por-hoja', $('#porHoja').checked); try { localStorage.setItem('yl_letras_hoja', $('#porHoja').checked ? '1' : '0'); } catch (e) { } };
+$('#porHoja').onchange = ponerHoja; ponerHoja();
+$('#bImp').onclick = () => window.print();
+
+/* ---------- De la letra a las estrofas ---------- */
+const plano = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
+const sinExt = n => String(n || '').replace(/\.(pptx?|ppsx?|odp)$/i, '').trim();
+function estrofas(letra, titulo) {
+  const out = [];
+  for (const b of String(letra || '').replace(/\r/g, '').split(/\n[ \t]*(?:\n[ \t]*)+/)) {
+    const lineas = b.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lineas.length) out.push(lineas);
+  }
+  // La primera diapositiva de una presentación suele ser solo el título: ya está arriba, no se repite
+  if (out.length > 1 && out[0].length === 1 && plano(out[0][0]) === plano(titulo)) out.shift();
+  return out;
+}
+function pintar(d) {
+  const canciones = (Array.isArray(d.canciones) ? d.canciones : []).map(c => ({ titulo: sinExt(c.titulo) || 'Canción', autor: c.autor || '', est: estrofas(c.letra, sinExt(c.titulo)) })).filter(c => c.est.length);
+  if (!canciones.length) return avisar('Todavía no hay letras', 'Esta lista aún no tiene canciones con letra. Vuelve a abrir el enlace más tarde.', true);
+  document.title = (d.nombre || 'Letras') + ' · Letras';
+  $('#org').textContent = d.org || ''; $('#org').hidden = !d.org;
+  $('#nombre').textContent = d.nombre || 'Letras';
+  $('#cuenta').textContent = canciones.length === 1 ? '1 canción' : canciones.length + ' canciones';
+  const ind = $('#ind'), caja = $('#canciones'); ind.textContent = ''; caja.textContent = '';
+  canciones.forEach((c, i) => {
+    const li = el('li'), a = el('a'); a.href = '#c' + (i + 1); a.appendChild(el('i', '', String(i + 1))); a.appendChild(el('span', '', c.titulo)); li.appendChild(a); ind.appendChild(li);
+    const art = el('article', 'cancion'); art.id = 'c' + (i + 1);
+    const h = el('h2'); h.appendChild(el('i', '', String(i + 1))); h.appendChild(el('span', '', c.titulo)); art.appendChild(h);
+    if (c.autor) art.appendChild(el('p', 'autor', c.autor));
+    const letra = el('div', 'letra');
+    for (const lineas of c.est) {
+      const p = el('p', 'estrofa');
+      for (const l of lineas) p.appendChild(el('span', LABEL.test(l) || /^\[[^\]]*\]$/.test(l) ? 'etq' : '', l.replace(/^\[([^\]]*)\]$/, '$1')));
+      letra.appendChild(p);
+    }
+    art.appendChild(letra);
+    if (canciones.length > 1) { const s = el('a', 'arriba', '↑ Índice'); s.href = '#indice'; art.appendChild(s); }
+    caja.appendChild(art);
+  });
+  $('#indice').hidden = canciones.length < 2;
+  $('#aviso').hidden = true; $('#hoja').hidden = false; $('#pie').hidden = false;
+}
+
+/* ---------- Traer las letras ---------- */
+function avisar(titulo, msg, reintentar) {
+  $('#hoja').hidden = true; $('#aviso').hidden = false; $('#aT').textContent = titulo; $('#aM').textContent = msg; $('#aB').hidden = !reintentar;
+}
+async function abrir() {
+  if (!/^[0-9a-f]{32}$/.test(CODIGO)) return avisar('Este enlace no es válido', 'Revisa que esté completo o pide uno nuevo a quien te lo compartió.');
+  avisar('Abriendo las letras…', 'Un momento.');
+  let r;
+  try { r = await fetch(SB_URL + '/rest/v1/rpc/yl_letras', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_codigo: CODIGO }) }); }
+  catch (e) { return avisar('Sin conexión', 'Revisa tu internet e inténtalo de nuevo.', true); }
+  let d = null; try { d = await r.json(); } catch (e) { }
+  if (r.status === 400) return avisar('Este enlace ya no está disponible', 'Pide uno nuevo a quien te lo compartió.');
+  if (!r.ok || !d) return avisar('No se pudieron abrir las letras', 'Inténtalo de nuevo en un momento.', true);
+  pintar(d);
+}
+$('#aB').onclick = abrir;
+abrir();
+</script>
+</body>
+</html>

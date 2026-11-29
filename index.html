@@ -48,6 +48,7 @@ button{cursor:pointer}
 .bt.peq{min-height:34px;padding:5px 10px;font-size:13px}
 .bt.mal{color:var(--mal)}
 .bt:disabled{opacity:.5;cursor:default}
+.bt.on{border-color:var(--acc);color:var(--acc)}
 .ico{width:40px;padding:0}
 .tabs{padding:0 24px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -312,6 +313,7 @@ h2{font-size:16px;margin:0}
         <button class="bt" id="pRen">Renombrar</button>
         <button class="bt mal" id="pBorrar">Eliminar lista</button>
         <span class="dim sep" id="pCount"></span>
+        <button class="bt" id="pComp" title="Crea un enlace de solo lectura con las letras de esta lista, para leerlas o imprimirlas sin usuario ni clave">🔗 Compartir letras</button>
         <button class="bt" id="pVideo" title="Agrega a la lista un video de esta computadora">＋ Video de la computadora</button>
         <button class="bt pri" id="pPlay" title="Proyecta la lista desde el principio; al terminar una canción sigue la siguiente">▶ Presentar la lista</button>
       </div>
@@ -994,7 +996,7 @@ let listas = [], listaSel = null, cola = null, colaPend = null;
 const archivos = new Map();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const okItem = x => x && typeof x.u === 'string' && typeof x.n === 'string' && ((x.k === 'c' && typeof x.id === 'string') || (x.k === 'd' && okId(x.id)) || (x.k === 'l' && typeof x.r === 'string' && /^[pfv]$/.test(x.t)) || x.k === 'v');
-const deBase = r => ({ id: r.id || null, nombre: String(r.nombre || 'Lista').slice(0, 60), ver: 0,
+const deBase = r => ({ id: r.id || null, nombre: String(r.nombre || 'Lista').slice(0, 60), ver: 0, comp: /^[0-9a-f]{32}$/.test(r.comp || '') ? r.comp : null,
   items: (Array.isArray(r.items) ? r.items : []).filter(okItem).map(x => ({ u: x.u, k: x.k, id: x.id, t: x.k === 'l' ? x.t : x.t === 's' ? 's' : 'p', r: x.k === 'l' ? x.r : undefined, n: x.n.slice(0, 120) })) });
 const guardarSel = () => { try { if (listaSel && listaSel.id) localStorage.setItem('yl_lista_sel:' + claveU(), listaSel.id); } catch (e) { } };
 // Llegan las listas de la base (al entrar y cada vez que se abre la pestaña): se conserva cuál estaba elegida y cuál se está presentando
@@ -1017,7 +1019,100 @@ async function subirLista(l) {
   try {
     const r = await rpc('yl_guardar_rep', { p_id: l.id, p_nombre: l.nombre, p_items: l.items.map(x => ({ u: x.u, k: x.k, id: x.id, t: x.t, r: x.r, n: x.n })) });
     l.id = r.id; if (l.ver === v) l.pend = false; if (listaSel === l) guardarSel();
+    if (l.comp) sincLetras(l);      // lista compartida: si entró algo de Drive, su letra se copia para el enlace
   } catch (e) { toast('No se pudo guardar la lista «' + l.nombre + '»: ' + (e.message || 'error')); }
+}
+
+/* =====================================================================
+   COMPARTIR LETRAS: un enlace de solo lectura (letras.html?c=código) con las letras de una lista, para leerlas o
+   imprimirlas sin usuario ni clave. El enlace muestra la lista como está en la base en ese momento (siempre al día).
+   La letra de una canción creada aquí ya está en la base; la de una presentación de Drive se lee de Drive y se deja
+   una copia en texto (yl_guardar_letra_drive). Fotos, videos y diapositivas que son solo imagen no tienen letra.
+   ===================================================================== */
+const enlaceDe = l => new URL('letras.html?c=' + l.comp, location.href).href;
+const letraDrive = d => (Array.isArray(d && d.diapos) ? d.diapos : []).filter(x => Array.isArray(x) && x.length).map(x => x.join('\n')).join('\n\n');
+// Copia a la base la letra de lo de Drive que hay en la lista. todas = volver a leerlas todas (si cambiaron en Drive); si no, solo las que faltan.
+function sincLetras(l, todas, avisa) {
+  const paso = async () => {
+    if (!l.id || l.borrada || !puedeEditar()) return 0;
+    const ids = todas ? [...new Set(l.items.filter(x => x.k === 'd').map(x => x.id))] : await rpc('yl_letras_faltan', { p_id: l.id });
+    let n = 0;
+    for (const id of ids || []) {
+      if (avisa) avisa(n, ids.length);
+      try { const d = await drive({ accion: 'importar', id }); await rpc('yl_guardar_letra_drive', { p_id: id, p_letra: letraDrive(d) }); n++; } catch (e) { }
+    }
+    return n;
+  };
+  const p = (l.sinc || Promise.resolve()).then(paso, paso); l.sinc = p.catch(() => { }); return p;
+}
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch (e) { }
+  const t = el('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } t.remove(); return ok;
+}
+function abrirCompartir() {
+  const l = listaAct(); if (!l || !puedeEditar()) return;
+  const velo = el('div', 'velo'), c = el('div', 'card'); c.id = 'mComp';
+  c.appendChild(el('h2', '', 'Compartir letras · ' + l.nombre));
+  c.appendChild(el('p', 'dim', 'Un enlace de solo lectura con las letras de esta lista. Quien lo tenga puede leerlas en su celular o imprimirlas, sin usuario ni clave. No ve nada más de Yupaletras.'));
+  const cuerpo = el('div'); c.appendChild(cuerpo); velo.appendChild(c);
+  const vivo = () => velo.isConnected;
+  function pintar() {
+    cuerpo.textContent = '';
+    const conLetra = l.items.filter(x => (x.k === 'c' && D.canciones.some(k => k.id === x.id)) || x.k === 'd').length, deDrive = l.items.filter(x => x.k === 'd').length;
+    const sin = l.items.length - conLetra;
+    const est = el('p', 'dim'); est.id = 'cEst';
+    est.textContent = (conLetra === 1 ? 'Sale 1 canción' : 'Salen ' + conLetra + ' canciones') + ', en el orden de la lista.'
+      + (sin ? ' ' + (sin === 1 ? '1 elemento no sale porque no tiene letra' : sin + ' elementos no salen porque no tienen letra') + ' (fotos, videos o canciones que ya no están).' : '')
+      + (deDrive ? ' De las presentaciones de Drive sale el texto de sus diapositivas; si son solo imagen, no hay letra que mostrar.' : '');
+    const f = el('div', 'fila');
+    if (!l.comp) {
+      cuerpo.appendChild(est);
+      const x = el('button', 'bt', 'Cancelar'); x.onclick = cerrarModal; f.appendChild(x);
+      const g = el('button', 'bt pri', '🔗 Crear enlace'); g.id = 'cCrear'; g.disabled = !conLetra;
+      g.onclick = () => ocupado(g, 'Creando…', async () => {
+        clearTimeout(l.tm); if (!l.id || l.pend) { l.fila = (l.fila || Promise.resolve()).then(() => subirLista(l)); await l.fila; }      // la lista tiene que estar guardada
+        if (!l.id) throw new Error('La lista todavía no se pudo guardar. Inténtalo de nuevo.');
+        const r = await rpc('yl_compartir_rep', { p_id: l.id, p_activo: true });
+        l.comp = r.comp || null; listaRender(); if (!vivo()) return;
+        pintar(); if (deDrive) leer(false);
+      });
+      f.appendChild(g); cuerpo.appendChild(f);
+      if (!conLetra) cuerpo.appendChild(el('p', 'dim', 'Agrega primero canciones a la lista.'));
+      return;
+    }
+    const campo = el('div', 'campo'), lb = el('label', '', 'Enlace para compartir'), inp = el('input');
+    inp.id = 'cLink'; lb.htmlFor = 'cLink'; inp.readOnly = true; inp.value = enlaceDe(l); inp.onfocus = () => inp.select();
+    campo.appendChild(lb); campo.appendChild(inp); cuerpo.appendChild(campo);
+    const f1 = el('div', 'fila'); f1.style.justifyContent = 'flex-start';
+    const cp = el('button', 'bt pri', 'Copiar enlace'); cp.id = 'cCopiar'; cp.onclick = async () => toast(await copiar(inp.value) ? 'Enlace copiado' : 'No se pudo copiar: selecciónalo y cópialo a mano');
+    const ab = el('a', 'bt', 'Abrir'); ab.id = 'cAbrir'; ab.href = inp.value; ab.target = '_blank'; ab.rel = 'noopener';
+    const wa = el('a', 'bt', 'Enviar por WhatsApp'); wa.id = 'cWsp'; wa.target = '_blank'; wa.rel = 'noopener';
+    wa.href = 'https://wa.me/?text=' + encodeURIComponent('Letras · ' + l.nombre + '\n' + inp.value);
+    f1.appendChild(cp); f1.appendChild(ab); f1.appendChild(wa); cuerpo.appendChild(f1);
+    cuerpo.appendChild(est);
+    cuerpo.appendChild(el('p', 'dim', 'Siempre al día: si cambias la lista o corriges una letra, el enlace muestra el cambio.'));
+    const q = el('button', 'bt mal', 'Dejar de compartir'); q.id = 'cDejar'; q.style.marginRight = 'auto';
+    q.onclick = () => {
+      if (!confirm('¿Dejar de compartir las letras de «' + l.nombre + '»? El enlace dejará de funcionar para todos. Si vuelves a compartir, será un enlace nuevo.')) return;
+      ocupado(q, 'Quitando…', async () => { const r = await rpc('yl_compartir_rep', { p_id: l.id, p_activo: false }); l.comp = r.comp || null; listaRender(); if (vivo()) pintar(); toast('Las letras ya no se comparten'); });
+    };
+    f.appendChild(q);
+    if (deDrive) { const a = el('button', 'bt', '↻ Volver a leer las de Drive'); a.id = 'cLeer'; a.title = 'Si cambiaste una presentación en Drive, vuelve a copiar su letra al enlace'; a.onclick = () => leer(true); f.appendChild(a); }
+    const x = el('button', 'bt', 'Cerrar'); x.onclick = cerrarModal; f.appendChild(x);
+    cuerpo.appendChild(f);
+  }
+  async function leer(todas) {
+    const a = $('#cLeer'), antes = a ? a.textContent : ''; if (a) a.disabled = true;
+    try {
+      const n = await sincLetras(l, todas, (i, t) => { const b = $('#cLeer'); if (b && vivo()) b.textContent = 'Leyendo Drive… ' + (i + 1) + ' de ' + t; });
+      if (vivo() && (todas || n)) toast(n === 1 ? 'Se leyó la letra de 1 presentación de Drive' : 'Se leyó la letra de ' + n + ' presentaciones de Drive');
+    } catch (e) { if (vivo()) toast('No se pudo leer Drive: ' + (e.message || 'error')); }
+    const b = $('#cLeer'); if (b && vivo()) { b.disabled = false; b.textContent = antes; }
+  }
+  velo.addEventListener('mousedown', e => { if (e.target === velo) cerrarModal(); });
+  $('#modal').textContent = ''; $('#modal').appendChild(velo); pintar();
+  if (l.comp && l.items.some(x => x.k === 'd')) leer(false);
 }
 async function refrescarListas() {      // otra persona pudo armar o cambiar listas desde otro equipo
   if (listas.some(l => l.pend)) return;
@@ -1066,6 +1161,7 @@ function listaRender() {
   const ed_ = puedeEditar();
   $('#pRen').hidden = $('#pBorrar').hidden = !l || !ed_; $('#pNueva').hidden = $('#pVideo').hidden = !ed_;
   $('#pPlay').disabled = !(l && l.items.length);
+  $('#pComp').hidden = !l || !ed_; $('#pComp').textContent = l && l.comp ? '🔗 Letras compartidas' : '🔗 Compartir letras'; $('#pComp').classList.toggle('on', !!(l && l.comp));
   $('#tLista').textContent = l && l.items.length ? ' (' + l.items.length + ')' : '';
   $('#pCount').textContent = l && l.items.length ? (l.items.length === 1 ? '1 elemento' : l.items.length + ' elementos') : '';
   const g = $('#pgrid'); g.textContent = '';
@@ -1117,6 +1213,7 @@ $('#pBorrar').onclick = () => {
   guardarSel(); listaRender(); if (pr) pintarCtrl();
 };
 $('#pPlay').onclick = () => { const l = listaAct(); if (l && l.items.length) colaIr(l, 0); };
+$('#pComp').onclick = abrirCompartir;
 // Pone en pantalla el elemento i de la lista. alFinal: llega retrocediendo, así que entra por su última diapositiva.
 function colaIr(l, i, alFinal) {
   const x = l.items[i]; if (!x) return;

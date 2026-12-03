@@ -148,7 +148,7 @@ h2{font-size:16px;margin:0}
   .crear{grid-template-rows:minmax(0,1fr);align-items:stretch;height:calc(100dvh - var(--top,110px) - 36px - var(--ch,0px));min-height:400px}
   .crear > aside{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .crear > .lado{display:flex;flex-direction:column;min-width:0;min-height:0}
-  .crear .acciones{position:static;margin-top:0;padding-top:0}
+  .crear .acciones{position:static;margin-top:0;padding-top:0;background:none}
   #dz{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 8px 4px 2px}
 }
 .dp{background:var(--card);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
@@ -2046,5 +2046,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 window.__yl = { buildPptx, estado: () => ({ D, ed, acceso, tab, sucio, pr, viva, videos, listas, local, listaId: listaSel && listaSel.id, cola: cola ? { lista: cola.l.id, pos: colaPos() } : null }), setTab };
 comprobar();
 </script>
+<script src="../portal/pixel.js" defer></script>
 </body>
 </html>

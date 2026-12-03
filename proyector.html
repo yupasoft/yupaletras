@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Proyección · Yupaletras</title>
+<title>Proyector Yupasoft</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#000000">
 <style>
@@ -247,7 +247,7 @@ if (canal) canal.onmessage = e => {
   const m = e.data || {};
   if (m.t === 'vcmd') { if (pv && m.vk === pk && m.c === 'ir') { try { pv.currentTime = Math.max(0, Math.min(isFinite(pv.duration) ? pv.duration : 1e9, +m.s || 0)); } catch (x) { } } return; }
   if (m.t === 'ping') { decir({ t: 'hola' }); return; }
-  if (m.t === 'cerrar') { window.close(); return; }
+  if (m.t === 'cerrar') { (marco_ || window).close(); return; }
   if (m.t !== 'ventana') quitarVentana();
   if (m.t === 'nada') { hay = false; quitarVideo(); quitarPeli(); quitarFoto(); soltarDrive(); siguiente(null); quitarVisor(); $('stage').hidden = true; $('dr').hidden = true; $('negro').hidden = true; $('guia').hidden = false; return; }
   if (m.t === 'cancion') cancion(m); else if (m.t === 'drive') drive(m); else if (m.t === 'visor') visor(m); else if (m.t === 'video') peli(m); else if (m.t === 'foto') foto(m); else if (m.t === 'ventana') ventana(m); else return;
@@ -258,7 +258,9 @@ if (canal) canal.onmessage = e => {
 else { $('estado').textContent = 'Este navegador no permite conectar las dos ventanas. Usa Chrome o Edge.'; $('estado').hidden = false; }
 
 /* ---------- Pantalla completa y teclas ---------- */
-function completa() { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); }
+// Dentro del «Proyector Yupasoft» del portal (junto con Yupavideo) la pantalla completa es la de toda la ventana, no la de este marco
+const marco_ = (() => { try { return window.parent !== window && typeof window.parent.ypCompleta === 'function' ? window.parent : null; } catch (e) { return null; } })();
+function completa() { if (marco_) { marco_.ypCompleta(); return; } if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); }
 document.addEventListener('dblclick', completa);
 document.addEventListener('pointerdown', conSonido);
 document.addEventListener('keydown', e => {

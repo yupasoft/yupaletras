@@ -94,6 +94,22 @@ h2{font-size:16px;margin:0}
 .pz .op{flex:none;width:42px;color:var(--mute);border-left:1px solid var(--bd);font-size:15px}
 .pz .op:hover,.pz .op.on{color:var(--acc)}
 .pz .op:disabled{opacity:.35;cursor:default}
+/* Biblia */
+.bib{display:grid;grid-template-columns:minmax(230px,340px) minmax(0,1fr) minmax(260px,360px);gap:14px;margin-top:14px;align-items:start}
+.bib>.card{max-height:calc(100dvh - var(--top,110px) - var(--ch,0px) - 112px);overflow:auto}
+.bib-l .rot{margin:4px 0 8px}
+.bib-l div.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px;margin-bottom:12px}
+.bib-l button{border:1px solid var(--bd);border-radius:8px;background:var(--card2);color:var(--tx);padding:8px 6px;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bib-l button[aria-current]{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}
+.bib-v h2{margin:0 0 10px;font-size:20px}
+.vs{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;width:100%;text-align:left;border:1px solid transparent;border-radius:10px;background:none;color:var(--tx);padding:9px 8px;font-size:16px;line-height:1.5;font-weight:400}
+.vs:hover{background:var(--card2)}
+.vs b{font:600 13px/1.8 'IBM Plex Mono',monospace;color:var(--acc);text-align:right}
+.vs.ancho{grid-template-columns:minmax(0,1fr);gap:0}.vs.ancho b{text-align:left}
+.vs.on{border-color:var(--acc);background:var(--card2)}
+#bMini .frame{border-radius:10px;margin:8px 0 4px;border:1px solid var(--bd)}
+@media (max-width:1180px){.bib{grid-template-columns:minmax(200px,280px) minmax(0,1fr)}.bib-e{grid-column:1/-1}}
+@media (max-width:900px){.bib{grid-template-columns:minmax(0,1fr)}.bib-l{display:none}.bib>.card{max-height:none}#vBiblia .lbar .sel{flex:1 1 30%}#vBiblia .lbar .bt{padding:8px 10px;min-width:0}#vBiblia .lbar{gap:6px}}
 /* Lista de reproducción */
 #pgrid{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 #pgrid .pz .nu{flex:none;width:46px;display:flex;align-items:center;justify-content:center;font:600 13px 'IBM Plex Mono',monospace;color:var(--mute);border-right:1px solid var(--bd)}
@@ -251,7 +267,7 @@ h2{font-size:16px;margin:0}
   <header class="barra">
     <div class="barra-in">
       <div class="marca"><span id="logo"></span><span>Yupaletras<small id="quien"></small></span></div>
-      <button class="bt peq" id="bPant" title="Abre la ventana que va en la pantalla del proyector. Luego arrástrala al proyector y dale doble clic (o F11) para pantalla completa"><i></i>Pantalla<span class="solo-pc"> de proyección</span></button>
+      <button class="bt peq" id="bPant" title="Abre la ventana que va en la pantalla del proyector. Luego arrástrala al proyector y dale doble clic (o F11) para pantalla completa"><i></i>Proyector<span class="solo-pc"> Yupasoft</span></button>
       <button class="bt peq ico" id="bTema" aria-label="Cambiar tema" title="Cambiar tema">☀</button>
       <a class="bt peq" href="../portal/?menu=1" title="Mis herramientas">←<span class="solo-pc"> Mis herramientas</span></a>
     </div>
@@ -259,6 +275,7 @@ h2{font-size:16px;margin:0}
       <button data-tab="lib">Biblioteca</button>
       <button data-tab="lista">Lista<span class="solo-pc"> de reproducción</span><span id="tLista"></span></button>
       <button data-tab="crear">Crear diapositivas</button>
+      <button data-tab="biblia">Biblia</button>
     </nav>
   </header>
   <div id="ctrl" hidden>
@@ -320,6 +337,31 @@ h2{font-size:16px;margin:0}
       <div id="pgrid"></div>
       <div id="paviso"></div>
       <div class="dim" style="margin-top:16px">Al presentar una lista, ▶ pasa sola a la canción siguiente cuando se acaba la actual, y ⏮ ⏭ saltan de canción. Las listas se guardan para toda la organización: se ven en todos sus equipos.</div>
+    </section>
+
+    <!-- ================= Biblia ================= -->
+    <section id="vBiblia" hidden>
+      <div class="fila lbar">
+        <input class="busca" type="search" id="bq" placeholder="Juan 3:16 · o palabras: amor eterno" aria-label="Buscar en la Biblia" autocomplete="off">
+        <select class="sel" id="bLib" aria-label="Libro"></select>
+        <select class="sel" id="bCap" aria-label="Capítulo"></select>
+        <button class="bt" id="bCapA" title="Capítulo anterior" aria-label="Capítulo anterior">◀</button>
+        <button class="bt" id="bCapS" title="Capítulo siguiente" aria-label="Capítulo siguiente">▶</button>
+      </div>
+      <div class="bib">
+        <div class="bib-l card" id="bLibros"></div>
+        <div class="bib-v card"><h2 id="bTit"></h2><div id="bVers"></div></div>
+        <aside class="bib-e card">
+          <div class="rot">Cómo se proyecta</div>
+          <div id="bMini"></div>
+          <div class="campo"><span class="lb">Fondo</span></div><div class="presets" id="bFondos"></div>
+          <div class="campo"><span class="lb">Fondos de Yupaletras</span></div><div class="fondos" id="bEsc"></div>
+          <div class="campo"><label for="bTam">Tamaño de letra</label><input id="bTam" type="range" min="40" max="110" step="2"></div>
+          <label class="marcar"><input type="checkbox" id="bRes"> Letra negra con resaltado blanco</label>
+          <div class="dim" style="margin-top:12px">Clic en un versículo para proyectarlo; ▶ ◀ o las flechas pasan al siguiente y siguen con el otro capítulo. Un rango como «Salmos 23:1-4» proyecta solo esos versículos.</div>
+          <div class="dim" id="bVer" style="margin-top:10px"></div>
+        </aside>
+      </div>
     </section>
 
     <!-- ================= Crear ================= -->
@@ -406,6 +448,7 @@ h2{font-size:16px;margin:0}
 <script src="fondos.js"></script>
 <script src="videos.js"></script>
 <script src="carpeta.js"></script>
+<script src="biblia.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -455,6 +498,7 @@ const fecha = iso => { try { return new Date(iso).toLocaleString('es-PE', { time
 
 /* ---------- Sesión y red ---------- */
 try { ses = JSON.parse(localStorage.getItem('yv_sesion') || 'null'); } catch (e) { ses = null; }
+window.addEventListener('storage', e => { if (e.key === 'yv_sesion') { try { ses = JSON.parse(e.newValue || 'null'); } catch (x) { } } });      // otra herramienta abierta renovó o cerró la sesión
 function guardarSes(s) { ses = s; try { if (s) localStorage.setItem('yv_sesion', JSON.stringify(s)); else localStorage.removeItem('yv_sesion'); } catch (e) { } }
 function alPortal() { location.replace(PORTAL + '?volver=' + ID); }
 function mensajeDe(d, st) {
@@ -472,13 +516,20 @@ async function pedir(ruta, opc = {}) {
   if (!r.ok) { const er = new Error(mensajeDe(d, r.status)); er.status = r.status; throw er; }
   return d;
 }
-async function token() {
+async function renovar() {
   if (!ses) { const e = new Error('Sin sesión'); e.status = 401; throw e; }
+  try { const g = JSON.parse(localStorage.getItem('yv_sesion') || 'null'); if (g) ses = g; } catch (e) { }      // quizá otra herramienta ya la renovó
   if (ses.expires_at - Date.now() / 1000 > 90) return;
   try {
     const d = await pedir('/auth/v1/token?grant_type=refresh_token', { cuerpo: { refresh_token: ses.refresh_token }, ses: false });
     guardarSes({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() / 1000 + d.expires_in });
   } catch (e) { if (e.status >= 400 && e.status < 500) e.status = 401; throw e; }
+}
+// Varias herramientas pueden estar abiertas a la vez: solo una renueva la sesión
+async function token() {
+  if (!ses) { const e = new Error('Sin sesión'); e.status = 401; throw e; }
+  if (ses.expires_at - Date.now() / 1000 > 90) return;
+  return navigator.locks ? navigator.locks.request('yv_token', renovar) : renovar();
 }
 async function seguro(f) {      // si la sesión ya no sirve, vuelve al portal
   try { await token(); return await f(); }
@@ -535,7 +586,7 @@ function entrar(d) {
   if (ed.id && !D.canciones.some(c => c.id === ed.id)) ed.id = null;      // el borrador era de una canción que ya no existe
   let t = 'lib'; try { t = localStorage.getItem('yl_tab') || 'lib'; } catch (e) { }
   recibirListas(d.reps); subirViejas();
-  medirBarra(); llenarForm(); pintarFondos(); libCats(); libRender(); listaRender(); edRender(); setTab(t === 'crear' || t === 'lista' ? t : 'lib');
+  medirBarra(); llenarForm(); pintarFondos(); libCats(); libRender(); listaRender(); edRender(); setTab(['crear', 'lista', 'biblia'].includes(t) ? t : 'lib');
   if (ed.estilo.bgMode === 'fondo') cargarFondo(ed.estilo.fondo).then(edRender);
   if (window.YLVideos) YLVideos.listar().then(l => { videos = l; pintarFondos(); edRender(); libRender(); }).catch(() => { });
   // La carpeta de la computadora que este equipo tenía elegida: se vuelve a leer sola si el navegador conserva el permiso
@@ -548,12 +599,13 @@ $('#bTema').onclick = () => { const c = document.documentElement.getAttribute('d
 function setTab(t) {
   const cambia = t !== tab || !document.querySelector('main > section:not([hidden])');
   tab = t; try { localStorage.setItem('yl_tab', t); } catch (e) { }
-  $('#vLib').hidden = t !== 'lib'; $('#vLista').hidden = t !== 'lista'; $('#vCrear').hidden = t !== 'crear';
+  $('#vLib').hidden = t !== 'lib'; $('#vLista').hidden = t !== 'lista'; $('#vCrear').hidden = t !== 'crear'; $('#vBiblia').hidden = t !== 'biblia';
   document.querySelector('main').classList.toggle('en-crear', t === 'crear');
   document.querySelectorAll('#tabs button').forEach(b => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  if (cambia) { try { V.entrar(t === 'lib' ? $('#vLib') : t === 'lista' ? $('#vLista') : $('#vCrear')); } catch (e) { } }
+  if (cambia) { try { V.entrar({ lib: $('#vLib'), lista: $('#vLista'), biblia: $('#vBiblia') }[t] || $('#vCrear')); } catch (e) { } }
   if (t === 'lib' && matchMedia('(min-width:901px)').matches) $('#q').focus();
   if (t === 'lista' && cambia) refrescarListas();
+  if (t === 'biblia') abrirBiblia();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -663,6 +715,7 @@ function estilar(caja, E) {      // el estilo de la canción viaja como variable
 }
 function partesDe(S, s) {      // [{txt, fs, au}] · lo que lleva escrito una diapositiva
   const E = S.estilo;
+  if (s.type === 'verso') return [{ txt: shown(E, s.L.join('\n')), fs: s.fs }, { txt: s.ref, fs: 38, au: true }];
   if (s.type === 'lyrics') { const p = plan(S), L = p.L[s.li] || wrap(E, s.lines); return [{ txt: shown(E, L.join('\n')), fs: p.fs }]; }
   if (s.type === 'title') {
     const z = titleSizes(S), r = [{ txt: shown(E, z.L.join('\n')), fs: z.t }];
@@ -1309,7 +1362,8 @@ $('#bVideo').onclick = () => { if (asegurarPantalla()) elegirVideo(a => proyecta
    vivo se entrega directo a la ventana de proyección (ylVentana), no por el canal. El sonido sale por el propio programa. */
 const puedeVentana = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 $('#bVent').hidden = !puedeVentana;
-function refPantalla() {      // la ventana de proyección; si quedó abierta de antes (se recargó esta página), se la vuelve a tomar por su nombre
+function refPantalla() {
+  if (PY) return pantalla = PY.ventana();      // la ventana de proyección; si quedó abierta de antes (se recargó esta página), se la vuelve a tomar por su nombre
   if (pantalla && !pantalla.closed) return pantalla;
   let w = null; try { w = window.open('', 'yl_proyector'); } catch (e) { }
   if (!w) return null;
@@ -1336,7 +1390,7 @@ async function mostrarVentana() {
     else if (!e || e.name !== 'NotAllowedError') toast('No se pudo mostrar esa ventana.');      // NotAllowedError = se canceló
     return;
   }
-  if (!refPantalla()) { s.getTracks().forEach(x => x.stop()); toast('No se encontró la pantalla de proyección. Ábrela con el botón «Pantalla de proyección» e inténtalo otra vez.', 8000); return; }
+  if (!refPantalla()) { s.getTracks().forEach(x => x.stop()); toast('No se encontró la pantalla de proyección. Ábrelo con el botón «Proyector Yupasoft» e inténtalo otra vez.', 8000); return; }
   poner({ tipo: 'ventana', stream: s, vk: uid(), nombre: 'Ventana de esta computadora' });
   const actual = pr, pista = s.getVideoTracks()[0];
   if (pista) pista.addEventListener('ended', () => { if (pr === actual) { quitar(); toast('Se dejó de compartir la ventana.'); } });      // se cerró la ventana o se presionó «Dejar de compartir»
@@ -1565,7 +1619,11 @@ window.addEventListener('beforeunload', borrador);
 const canal = 'BroadcastChannel' in window ? new BroadcastChannel('yl_proyector') : null;
 let pantalla = null, viva = false, pr = null;
 const decir = m => { if (canal) canal.postMessage(m); };
-function pintarPantalla() { $('#bPant').classList.toggle('viva', viva); $('#bPant').title = viva ? 'La pantalla de proyección está abierta. Arrástrala al proyector y dale doble clic (o F11) para pantalla completa; con Esc sales' : 'Abre la ventana que va en la pantalla del proyector. Luego arrástrala al proyector y dale doble clic (o F11) para pantalla completa'; }
+// En el espacio de trabajo del portal hay un solo proyector para todas las herramientas (portal/proyector.js); abierta sola, Yupaletras usa el suyo
+const PY = (() => { try { return window.parent !== window && window.parent.YProy ? window.parent.YProy : null; } catch (e) { return null; } })();
+window.ypOcupado = () => !!pr && viva;
+window.ypCerrar = () => decir({ t: 'nada' });
+function pintarPantalla() { $('#bPant').classList.toggle('viva', viva); $('#bPant').title = viva ? 'El proyector está abierto. Arrástralo a su pantalla y dale doble clic (o F11) para pantalla completa; con Esc sales' : 'Abre la ventana que va en la pantalla del proyector. Luego arrástrala al proyector y dale doble clic (o F11) para pantalla completa'; }
 // Si hay un segundo monitor y el navegador lo permite, la ventana se acomoda sola ahí
 async function acomodar(w) {
   try {
@@ -1578,6 +1636,13 @@ async function acomodar(w) {
 // Se llama dentro del clic (si no, el navegador bloquea la ventana). Devuelve false si no se pudo abrir.
 function asegurarPantalla(traer) {
   if (!canal) { toast('Este navegador no permite la pantalla de proyección. Usa Chrome o Edge.'); return false; }
+  if (PY) {
+    const antes = PY.abierta(), w = PY.abrir('yupaletras', traer);
+    if (!w) { toast('El navegador bloqueó la ventana del proyector. Permite las ventanas emergentes de este sitio e inténtalo otra vez.'); return false; }
+    pantalla = w;
+    if (antes && !traer && !PY.muestra('letras')) toast('Listo en Yupaletras, pero el proyector está mostrando otra cosa: elige «Letras» en el panel Proyector Yupasoft.', 7000);
+    return true;
+  }
   if (pantalla && !pantalla.closed) { if (traer) pantalla.focus(); return true; }
   if (viva && !traer) return true;      // quedó abierta de antes (por ejemplo, tras recargar esta página)
   pantalla = window.open('proyector.html', 'yl_proyector', 'popup,width=960,height=540');
@@ -1601,7 +1666,7 @@ if (canal) {
     }
   };
   decir({ t: 'ping' });
-  setInterval(() => { if (pantalla && pantalla.closed) { pantalla = null; viva = false; pintarPantalla(); } }, 1500);
+  setInterval(() => { if (PY && !pantalla) pantalla = PY.ventana(); if (pantalla && pantalla.closed) { pantalla = null; viva = false; pintarPantalla(); } }, 1500);
 }
 function varsDe(E) {
   return { '--sbg': bgCss(E, true), '--stx': HEX(E.textColor), '--sff': '"' + String(E.font).replace(/["\\;]/g, '') + '"', '--sfw': String(E.bold ? 700 : 400),
@@ -1696,9 +1761,10 @@ function pintarCtrl() {
   $('#cPrev').hidden = $('#cNext').hidden = $('#cCola').hidden = pos < 0;
   $('#cPrev').disabled = !hayAnt; $('#cNext').disabled = !haySig;
   if (pos >= 0) $('#cCola').textContent = 'Lista «' + cola.l.nombre + '» · ' + (pos + 1) + ' de ' + n + (haySig ? ' · sigue: ' + cola.l.items[pos + 1].n : ' · es la última');
-  $('#cAnt').disabled = pr.i <= 0 && !hayAnt;
-  $('#cSig').disabled = (pr.tipo === 'cancion' ? pr.i >= pr.deck.length - 1 : pr.tipo === 'foto' ? pr.i >= pr.serie.length - 1 : !!(pr.total && pr.i >= pr.total - 1)) && !haySig;
+  $('#cAnt').disabled = pr.i <= 0 && !hayAnt && !(pr.bib && !pr.bib.rango);
+  $('#cSig').disabled = (pr.tipo === 'cancion' ? pr.i >= pr.deck.length - 1 : pr.tipo === 'foto' ? pr.i >= pr.serie.length - 1 : !!(pr.total && pr.i >= pr.total - 1)) && !haySig && !(pr.bib && !pr.bib.rango);
   $('#cNegro').setAttribute('aria-pressed', pr.negro ? 'true' : 'false');
+  bibMarcar();
 }
 function ir(n, sinSalto) {
   if (!pr || (pr.tipo !== 'cancion' && pr.tipo !== 'drive' && pr.tipo !== 'foto')) return;
@@ -1708,6 +1774,7 @@ function ir(n, sinSalto) {
     if (n < 0 && pos > 0) { colaIr(cola.l, pos - 1, true); return; }
   }
   if (pr.tipo === 'foto') { n = Math.max(0, Math.min(tope, n)); if (n !== pr.i) irFoto(n); else if (pr.negro) { pr.negro = false; enviar(); pintarCtrl(); } return; }
+  if (pr.bib && !sinSalto && (n > tope || n < 0) && pos < 0 && bibSeguir(n > tope ? 1 : -1)) return;
   pr.i =Math.max(0, Math.min(tope, n)); pr.negro = false; enviar(); pintarCtrl();
 }
 function poner(nuevo) {
@@ -1777,6 +1844,122 @@ document.addEventListener('keydown', e => {
   if (tecla(e.key)) e.preventDefault();
 });
 $('#bShow').onclick = () => proyectarCancion(ed, 0);
+
+/* =====================================================================
+   BIBLIA (biblia.js trae el texto). Cada versículo es una diapositiva; si es largo se reparte en varias, todas con la misma letra.
+   ===================================================================== */
+let bib = { l: 42, c: 3, e: { p: 1, escena: null, tam: 72, res: false } }, bibLista = false, bibRes = null;
+try { const g = JSON.parse(localStorage.getItem('yl_biblia') || 'null'); if (g && g.e) bib = { l: +g.l || 0, c: +g.c || 1, e: Object.assign(bib.e, g.e) }; } catch (e) { }
+const bibGuardar = () => { try { localStorage.setItem('yl_biblia', JSON.stringify(bib)); } catch (e) { } };
+function bibEstilo() {
+  const P0 = PRESETS[bib.e.p] || PRESETS[0], esc = bib.e.escena && window.YLFondos && YLFondos.tiene(bib.e.escena) ? bib.e.escena : null;
+  return Object.assign({}, EST0, { bgMode: P0.bgMode, c1: P0.c1, c2: P0.c2, textColor: P0.textColor, resalte: !!bib.e.res, shadow: !!esc || P0.textColor === '#ffffff', size: bib.e.tam },
+    esc ? { bgMode: 'escena', escena: esc, textColor: '#ffffff' } : {});
+}
+function bibDeck(l, c, desde, hasta) {
+  const E = bibEstilo(), fs = Math.max(40, Math.min(110, +bib.e.tam || 72)), mw = medir(E), ancho = AW * 0.97 / fs * 100, alto = Math.max(2, Math.floor((AH - 38 * 1.25 - 26) / (fs * 1.25)));
+  const deck = [], vs = YLBiblia.datos().libros[l].c[c - 1];
+  for (let v = desde || 1; v <= (hasta || vs.length); v++) {
+    const t = vs[v - 1]; if (!t) continue;
+    const lin = []; let cur = '';
+    for (const p of t.split(' ')) { const y = cur ? cur + ' ' + p : p; if (cur && mw(y) > ancho) { lin.push(cur); cur = p; } else cur = y; }
+    if (cur) lin.push(cur);
+    const k = Math.ceil(lin.length / alto), por = Math.ceil(lin.length / k);      // partes parejas
+    for (let i = 0; i < k; i++) { const L = lin.slice(i * por, (i + 1) * por); if (L.length) deck.push({ type: 'verso', L, lines: L, fs, v, ref: YLBiblia.ref(l, c, v) + (k > 1 ? ' (' + (i + 1) + '/' + k + ')' : '') }); }
+  }
+  return deck;
+}
+function bibProyectar(l, c, v, hasta) {
+  const deck = bibDeck(l, c, hasta ? v : 1, hasta); if (!deck.length || !asegurarPantalla()) return;
+  poner({ tipo: 'cancion', S: { titulo: '', autor: '', letra: '', estilo: bibEstilo() }, deck, i: hasta ? 0 : Math.max(0, deck.findIndex(d => d.v === v)), nombre: YLBiblia.ref(l, c, hasta ? v : 0, hasta) + ' · ' + YLBiblia.datos().id, bib: { l, c, rango: hasta ? [v, hasta] : null } });
+}
+function bibSeguir(d) {      // capítulo siguiente o anterior al pasar del borde
+  const { l, c, rango } = pr.bib; if (rango) return false;
+  const q = bibVecino(l, c, d); if (!q) return false;
+  const deck = bibDeck(q.l, q.c); pr.bib = { l: q.l, c: q.c, rango: null }; pr.deck = deck; pr.i = d > 0 ? 0 : deck.length - 1; pr.negro = false;
+  pr.nombre = YLBiblia.ref(q.l, q.c) + ' · ' + YLBiblia.datos().id; tiraDe = null;
+  if (!bibRes) { bib.l = q.l; bib.c = q.c; bibGuardar(); if (tab === 'biblia') bibPintar(); }
+  enviar(); pintarCtrl(); return true;
+}
+function bibVecino(l, c, d) {
+  const L = YLBiblia.datos().libros; c += d;
+  if (c < 1) { if (--l < 0) return null; c = L[l].c.length; } else if (c > L[l].c.length) { if (++l >= L.length) return null; c = 1; }
+  return { l, c };
+}
+async function abrirBiblia() {
+  if (!bibLista) {
+    $('#bTit').textContent = 'Cargando la Biblia…';
+    try { await YLBiblia.cargar(); } catch (e) {
+      $('#bTit').textContent = 'No se pudo cargar'; const v = $('#bVers'); v.textContent = ''; v.appendChild(el('p', 'dim', e.message)); const b = el('button', 'bt pri', 'Reintentar'); b.onclick = abrirBiblia; v.appendChild(b); return;
+    }
+    if (bibLista) return; bibLista = true;
+    const B = YLBiblia.datos(); $('#bVer').textContent = 'Texto: ' + B.nombre + ' (dominio público).';
+    if (!B.libros[bib.l]) bib.l = 42; if (!B.libros[bib.l].c[bib.c - 1]) bib.c = 1;
+    const s = $('#bLib'), caja = $('#bLibros');
+    [['Antiguo Testamento', 0, 39], ['Nuevo Testamento', 39, 66]].forEach(([n, a, z]) => {
+      const og = document.createElement('optgroup'); og.label = n; s.appendChild(og); caja.appendChild(el('div', 'rot', n)); const g = el('div', 'g'); caja.appendChild(g);
+      for (let i = a; i < z; i++) { const o = el('option', '', B.libros[i].n); o.value = i; og.appendChild(o); const b = el('button', '', B.libros[i].n); b.dataset.l = i; b.title = B.libros[i].n; b.onclick = () => bibIr(i, 1); g.appendChild(b); }
+    });
+    s.onchange = () => bibIr(+s.value, 1); $('#bCap').onchange = e => bibIr(bib.l, +e.target.value);
+    const pasar = d => { const q = bibVecino(bib.l, bib.c, d); if (q) bibIr(q.l, q.c); }; $('#bCapA').onclick = () => pasar(-1); $('#bCapS').onclick = () => pasar(1);
+    $('#bTam').value = bib.e.tam; $('#bRes').checked = bib.e.res;
+    $('#bTam').oninput = e => { bib.e.tam = +e.target.value; bibCambioEstilo(); }; $('#bRes').onchange = e => { bib.e.res = e.target.checked; bibCambioEstilo(); };
+    bibPintar(); bibFondos();
+  }
+  if (matchMedia('(min-width:901px)').matches && !pr) $('#bq').focus();
+}
+function bibIr(l, c) { bib.l = l; bib.c = c; bibRes = null; $('#bq').value = ''; bibGuardar(); bibPintar(); document.querySelector('.bib-v').scrollTop = 0; }
+function bibFondos() {
+  const g = $('#bFondos'); g.textContent = '';
+  PRESETS.forEach((p, i) => { const b = el('button', '', 'Aa'); b.type = 'button'; b.title = p.n; b.setAttribute('aria-label', 'Fondo ' + p.n); b.style.background = 'linear-gradient(135deg,' + p.c1 + ',' + p.c2 + ')'; b.style.color = p.textColor; b.setAttribute('aria-pressed', !bib.e.escena && bib.e.p === i ? 'true' : 'false'); if (!bib.e.escena && bib.e.p === i) b.style.outline = '3px solid var(--acc)'; b.onclick = () => { bib.e.p = i; bib.e.escena = null; bibCambioEstilo(); }; g.appendChild(b); });
+  const e = $('#bEsc'); e.textContent = '';
+  (window.YLFondos && YLFondos.lista || []).forEach(f => { const b = el('button', 'fo'); b.type = 'button'; b.title = f.nombre; b.setAttribute('aria-label', 'Fondo ' + b.title); b.style.backgroundImage = 'url("' + YLFondos.uri(f.id, false) + '")'; if (bib.e.escena === f.id) b.style.outline = '3px solid var(--acc)'; b.onclick = () => { bib.e.escena = f.id; bibCambioEstilo(); }; e.appendChild(b); });
+}
+function bibCambioEstilo() {      // también cambia lo que ya está en pantalla, sin perder el versículo
+  bibGuardar(); bibFondos(); bibMini();
+  if (pr && pr.bib) {
+    const v = pr.deck[pr.i].v, R = pr.bib.rango; pr.S.estilo = bibEstilo(); pr.deck = bibDeck(pr.bib.l, pr.bib.c, R && R[0], R && R[1]); pr.i = Math.max(0, pr.deck.findIndex(d => d.v === v)); tiraDe = null;
+    enviar(); pintarCtrl();
+  }
+}
+function bibMini() { const m = $('#bMini'), d = bibDeck(bib.l, bib.c, 1, 1); m.textContent = ''; if (!d.length) return; const S = { estilo: bibEstilo() }; estilar(m, S.estilo); m.appendChild(frameEl(S, d[0])); }
+function bibPintar() {
+  const B = YLBiblia.datos(), L = B.libros[bib.l], sc = $('#bCap'), cont = $('#bVers'); cont.textContent = '';
+  $('#bLib').value = bib.l; sc.textContent = ''; L.c.forEach((x, i) => { const o = el('option', '', 'Capítulo ' + (i + 1)); o.value = i + 1; sc.appendChild(o); }); sc.value = bib.c;
+  document.querySelectorAll('#bLibros button').forEach(b => { if (+b.dataset.l === bib.l) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  const fila = (q, num, hasta) => {
+    const b = el('button', 'vs'); b.type = 'button'; b.dataset.k = q.l + '.' + q.c + '.' + q.v; b.appendChild(el('b', '', num)); b.appendChild(el('span', '', YLBiblia.texto(q.l, q.c, q.v))); b.title = 'Proyectar ' + YLBiblia.ref(q.l, q.c, q.v);
+    b.onclick = () => bibProyectar(q.l, q.c, q.v, hasta); cont.appendChild(b); return b;
+  };
+  if (bibRes && bibRes.rango) {
+    const r = bibRes.rango; $('#bTit').textContent = YLBiblia.ref(r.l, r.c, r.v, r.h);
+    const p = el('button', 'bt pri', '▶ Proyectar ' + YLBiblia.ref(r.l, r.c, r.v, r.h)); p.id = 'bProy'; p.style.marginBottom = '10px'; p.onclick = () => bibProyectar(r.l, r.c, r.v, r.h || r.v); cont.appendChild(p);
+    for (let v = r.v; v <= (r.h || r.v); v++) if (YLBiblia.texto(r.l, r.c, v)) fila({ l: r.l, c: r.c, v }, String(v));
+  } else if (bibRes) {
+    $('#bTit').textContent = bibRes.hay ? bibRes.hay + (bibRes.hay === 1 ? ' versículo' : ' versículos') + (bibRes.hay > bibRes.r.length ? ' (se muestran ' + bibRes.r.length + ')' : '') : 'Nada coincide';
+    if (!bibRes.hay) cont.appendChild(el('p', 'dim', 'Prueba con otra palabra o con una cita como «Juan 3:16». El texto es de 1909: algunas palabras cambian.'));
+    bibRes.r.forEach(q => fila(q, YLBiblia.ref(q.l, q.c, q.v)).classList.add('ancho'));
+  } else {
+    $('#bTit').textContent = YLBiblia.ref(bib.l, bib.c);
+    L.c[bib.c - 1].forEach((t, i) => { if (t) fila({ l: bib.l, c: bib.c, v: i + 1 }, String(i + 1)); });
+  }
+  bibMini(); bibMarcar();
+}
+function bibMarcar() {
+  const d = pr && pr.bib ? pr.deck[pr.i] : null, k = d ? pr.bib.l + '.' + pr.bib.c + '.' + d.v : '';
+  document.querySelectorAll('#bVers .vs').forEach(b => { const on = b.dataset.k === k, era = b.classList.contains('on'); b.classList.toggle('on', on); if (on && !era && b.offsetParent) { const z = document.querySelector('.bib-v'); if (z.scrollHeight > z.clientHeight + 4) z.scrollTop = b.offsetTop - z.offsetTop - z.clientHeight / 3; } });
+}
+function bibBuscar() {
+  if (!bibLista) return;
+  const t = $('#bq').value.trim(); if (!t) { bibRes = null; bibPintar(); return; }
+  const q = YLBiblia.cita(t);
+  if (q && (q.dicho || YLBiblia.buscar(t, 1).hay === 0 || /^\s*[123]?\s*\S+\s*$/.test(t) && q)) {
+    bib.l = q.l; bib.c = q.c; bibGuardar(); bibRes = q.v ? { rango: q } : null;
+    if (!q.dicho) { const r = YLBiblia.buscar(t, 200); if (r.hay > 0 && t.length > 3 && !YLBiblia.datos().libros[q.l].n.toLowerCase().startsWith(t.toLowerCase())) bibRes = r; }
+  } else bibRes = YLBiblia.buscar(t, 200);
+  bibPintar();
+}
+{ let tm = 0; $('#bq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(bibBuscar, 160); }); $('#bq').addEventListener('keydown', e => { if (e.key !== 'Enter') return; clearTimeout(tm); bibBuscar(); const b = $('#bProy') || document.querySelector('#bVers .vs'); if (b) b.click(); }); }
 
 /* ---------- PDF ---------- */
 $('#bPdf').onclick = async () => {

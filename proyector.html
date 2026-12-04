@@ -46,10 +46,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #tapa{position:absolute;inset:0;z-index:5}
 #negro{position:absolute;inset:0;z-index:6;background:#000}
 /* Sin nada proyectado: fondo azul con una cruz blanca muy suave en el centro (al 6 %), que crece y se achica con la ventana.
-   Sin textos ni botones: la pantalla completa se pone con doble clic, con la tecla F o con F11. */
+   Sin textos ni botones (solo la pista «F11», que se va sola). Pantalla completa: F11, F o doble clic. */
 #guia{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;background:#0C1A2E}
 #guia svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh);opacity:.06}
 #guia small{position:absolute;left:0;right:0;bottom:24px;padding:0 24px;text-align:center;color:#9BB0C9;font-size:15px}
+#pista{position:fixed;left:50%;bottom:5%;translate:-50% 0;z-index:20;padding:9px 18px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font:600 16px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;opacity:0;transition:opacity .5s}
+#pista.on{opacity:1}
+#pista kbd{font:inherit;border:1px solid #fff9;border-radius:6px;padding:1px 8px;margin-right:6px}
 [hidden]{display:none!important}
 .sinraton,.sinraton *{cursor:none!important}
 </style>
@@ -68,6 +71,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
     <small id="estado" hidden></small>
   </div>
 </div>
+<div id="pista" aria-hidden="true"><kbd>F11</kbd>pantalla completa</div>
 <script src="videos.js"></script>
 <script>
 'use strict';
@@ -261,17 +265,25 @@ else { $('estado').textContent = 'Este navegador no permite conectar las dos ven
 // Dentro del «Proyector Yupasoft» del portal (junto con Yupavideo) la pantalla completa es la de toda la ventana, no la de este marco
 const marco_ = (() => { try { return window.parent !== window && typeof window.parent.ypCompleta === 'function' ? window.parent : null; } catch (e) { return null; } })();
 function completa() { if (marco_) { marco_.ypCompleta(); return; } if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); }
+/* ---------- Lo único que se escribe aquí: «F11». Aparece al abrir y al mover el mouse, se va sola y nunca sale en pantalla completa ---------- */
+const enCompleta = () => !!document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches;
+let pt = 0;
+function pista() { if (marco_) { if (marco_.ypPista) marco_.ypPista(); return; } clearTimeout(pt); const p = document.getElementById('pista'); if (enCompleta()) { p.classList.remove('on'); return; } p.classList.add('on'); pt = setTimeout(() => p.classList.remove('on'), 3000); }
 document.addEventListener('dblclick', completa);
 document.addEventListener('pointerdown', conSonido);
 document.addEventListener('keydown', e => {
   conSonido();
   // F11 se atiende aquí (no lo hace el navegador): así de esa pantalla completa también se sale con Esc
+  if (e.key === 'F11' && marco_ && marco_.ypViva && marco_.ypViva()) return;
   if (e.key === 'f' || e.key === 'F' || e.key === 'F11') { if (!e.repeat) completa(); e.preventDefault(); return; }
   if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'Enter', 'Backspace', 'Home', 'End', 'b', 'B', '.'].includes(e.key)) { decir({ t: 'tecla', k: e.key }); e.preventDefault(); }
 });
 let rt = 0;
-document.addEventListener('mousemove', () => { document.body.classList.remove('sinraton'); clearTimeout(rt); rt = setTimeout(() => document.body.classList.add('sinraton'), 2500); });
+document.addEventListener('mousemove', () => { pista(); document.body.classList.remove('sinraton'); clearTimeout(rt); rt = setTimeout(() => document.body.classList.add('sinraton'), 2500); });
 window.addEventListener('pagehide', () => decir({ t: 'adios' }));
+addEventListener('resize', () => { if (enCompleta()) pista(); });
+document.addEventListener('contextmenu', e => e.preventDefault());      // sin menú del navegador encima de lo proyectado
+pista();
 decir({ t: 'hola' });
 </script>
 </body>

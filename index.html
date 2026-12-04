@@ -135,6 +135,7 @@ h2{font-size:16px;margin:0}
 .fondos .fo.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .fondos .fo.mas{border-style:dashed}
 .fondos .fo.vid::after{content:"▶";position:absolute;left:5px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
+.frame.conVid{position:relative}.frame.conVid .vidEd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.frame.conVid .slide{position:relative;background:rgba(0,0,0,var(--osc,0))}
 .fondos .qx{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(12,26,46,.8);color:#fff;font-size:11px;line-height:1;padding:0}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--dz,270px)),1fr));gap:12px;margin-top:10px}
 /* Zoom de las diapositivas: --dz es el ancho mínimo de cada una (se guarda por equipo) */
@@ -740,7 +741,7 @@ const okId = id => /^[\w-]{10,100}$/.test(id || '');
 const baseDocs = id => DOCS + id + '/embed?start=false&loop=false&rm=minimal';
 function driveUrls(u) {      // enlace pegado a mano → { base } presentación de Google · { visor } otro archivo de Drive
   let m;
-  if ((m = u.match(/docs\.google\.com\/presentation\/d\/e\/([\w-]+)/))) return { base: DOCS + 'e/' + m[1] + '/embed?start=false&loop=false' };
+  if ((m = u.match(/docs\.google\.com\/presentation\/d\/e\/([\w-]+)/))) return { base: DOCS + 'e/' + m[1] + '/embed?start=false&loop=false&rm=minimal' };
   if ((m = u.match(/docs\.google\.com\/presentation\/d\/([\w-]+)/))) return { base: baseDocs(m[1]) };
   if ((m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/)) || (m = u.match(/drive\.google\.com\/.*[?&]id=([\w-]+)/))) return { visor: 'https://drive.google.com/file/d/' + m[1] + '/preview' };
   return null;
@@ -1418,7 +1419,7 @@ function llenarForm() {
 document.querySelectorAll('[data-c]').forEach(i => i.addEventListener('input', () => { ed[i.dataset.c] = i.value; sucio = true; edRender(); }));
 document.querySelectorAll('[data-e]').forEach(i => i.addEventListener('input', () => {
   ed.estilo[i.dataset.e] = i.type === 'checkbox' ? i.checked : (i.type === 'number' || i.type === 'range') ? +i.value : i.value;
-  sucio = true; edRender();
+  sucio = true; if (i.dataset.e === 'mov') pintarFondos(); else if (i.dataset.e === 'overlay') fondoEnVivo(); edRender();
 }));
 PRESETS.forEach(p => {
   const b = el('button', '', 'Aa'); b.title = p.n; b.setAttribute('aria-label', 'Fondo ' + p.n);
@@ -1428,12 +1429,24 @@ PRESETS.forEach(p => {
 });
 $('#fBg').addEventListener('input', e => { Object.assign(ed.estilo, { bgMode: 'color', c1: e.target.value, c2: e.target.value, fondo: null }); sucio = true; pintarFondos(); edRender(); });
 
+// Al pasar el cursor, la miniatura se mueve; la elegida se mueve siempre
+function moverAlPasar(b, id, siempre) {
+  if (siempre) return;
+  b.onpointerenter = () => { b.style.backgroundImage = 'url("' + YLFondos.uri(id, true) + '")'; }; b.onpointerleave = () => { b.style.backgroundImage = 'url("' + YLFondos.uri(id, false) + '")'; };
+}
+/* Si la canción que se está editando es la que está en pantalla, el fondo elegido sale ahí de inmediato (la letra no cambia) */
+function fondoEnVivo() {
+  if (!pr || pr.tipo !== 'cancion' || pr.bib || pr.de !== ed) return;
+  for (const k of ['bgMode', 'c1', 'c2', 'fondo', 'escena', 'mov', 'video', 'videoNombre', 'overlay', 'textColor']) pr.S.estilo[k] = ed.estilo[k];
+  enviar(); pintarCtrl();
+}
 function pintarFondos() {
+  fondoEnVivo();
   const es = $('#escenas'); es.textContent = '';
   for (const e of (window.YLFondos ? YLFondos.lista : [])) {
     const b = el('button', 'fo' + (ed.estilo.bgMode === 'escena' && ed.estilo.escena === e.id ? ' on' : ''));
-    b.title = e.nombre; b.setAttribute('aria-label', 'Fondo ' + e.nombre); b.style.backgroundImage = 'url("' + YLFondos.uri(e.id, false) + '")';
-    b.onclick = () => { if (!puedeEditar()) return; Object.assign(ed.estilo, { bgMode: 'escena', escena: e.id, fondo: null, video: null, videoNombre: null }); if (ed.estilo.textColor === '#111111' || ed.estilo.textColor === '#2b2118') ed.estilo.textColor = '#ffffff'; sucio = true; llenarForm(); pintarFondos(); edRender(); };
+    b.title = e.nombre; b.setAttribute('aria-label', 'Fondo ' + e.nombre); b.style.backgroundImage = 'url("' + YLFondos.uri(e.id, b.classList.contains('on') && ed.estilo.mov) + '")'; moverAlPasar(b, e.id, b.classList.contains('on') && ed.estilo.mov);
+    b.onclick = () => { if (!puedeEditar()) return; Object.assign(ed.estilo, { mov: true, bgMode: 'escena', escena: e.id, fondo: null, video: null, videoNombre: null }); if (ed.estilo.textColor === '#111111' || ed.estilo.textColor === '#2b2118') ed.estilo.textColor = '#ffffff'; sucio = true; llenarForm(); pintarFondos(); edRender(); };
     es.appendChild(b);
   }
   const vg = $('#videos'); vg.textContent = '';
@@ -1531,10 +1544,25 @@ async function borrarFondo(f, boton) {
   });
 }
 
+/* El fondo con movimiento se ve moverse en las diapositivas apenas se elige (la escena en todas; el video en la primera) */
+let vidEd = null;
+function pintarMovimiento() {
+  const E = ed.estilo, g = $('#grid'), v = videoDe(E), fuera = () => { if (vidEd) { vidEd.pause(); if (vidEd.src) URL.revokeObjectURL(vidEd.src); vidEd = null; } };
+  if (E.bgMode === 'escena' && E.mov) g.style.setProperty('--sbg', bgCss(E, true));
+  if (!v) return fuera();
+  if (vidEd && vidEd.dataset.id === v.id) return;
+  fuera();
+  const x = vidEd = el('video'); x.dataset.id = v.id; x.muted = x.loop = x.autoplay = x.playsInline = true; x.className = 'vidEd';
+  YLVideos.archivo(v.id).then(b => { if (vidEd !== x) return; if (!b) { vidEd = null; return; } x.src = URL.createObjectURL(b); colgarVid(); }).catch(() => { });
+}
+function colgarVid() {
+  const f = document.querySelector('#grid .frame'); if (!vidEd || !vidEd.src || !f) return;
+  f.insertBefore(vidEd, f.firstChild); f.classList.add('conVid'); f.style.setProperty('--osc', Math.max(0, Math.min(85, +ed.estilo.overlay || 0)) / 100); vidEd.play().catch(() => { });
+}
 function edRender() {
   borrador();
   const deck = allSlides(ed), grid = $('#grid');
-  grid.textContent = ''; estilar(grid, ed.estilo);
+  grid.textContent = ''; estilar(grid, ed.estilo); pintarMovimiento();
   $('#empty').hidden = deck.length > 0;
   $('#count').textContent = deck.length ? deck.length + (deck.length === 1 ? ' diapositiva' : ' diapositivas') : '';
   const guardada = ed.id && D.canciones.find(c => c.id === ed.id);
@@ -1559,6 +1587,7 @@ function edRender() {
     }
     c.appendChild(bar); grid.appendChild(c);
   });
+  colgarVid();
 }
 function mover(i, que) {
   const ls = lyricSlides(ed);
@@ -1796,7 +1825,7 @@ function proyectarCancion(S, i, nombre, tk) {
   if (!deck.length) { toast('Primero pega una letra'); return; }
   if (!asegurarPantalla()) return;
   poner({ tipo: 'cancion', S: copia, deck, i: Math.max(0, Math.min(deck.length - 1, i || 0)), nombre: nombre || String(S.titulo || '').trim() || 'Canción sin título', tk });
-  const actual = pr;
+  const actual = pr; if (S === ed) pr.de = ed;
   if (copia.estilo.bgMode === 'fondo') cargarFondo(copia.estilo.fondo).then(() => { if (pr === actual) { enviar(); pintarCtrl(); } });
 }
 function proyectarDrive(base, nombre, id, desde, tk) {
@@ -1913,7 +1942,7 @@ function bibFondos() {
   const g = $('#bFondos'); g.textContent = '';
   PRESETS.forEach((p, i) => { const b = el('button', '', 'Aa'); b.type = 'button'; b.title = p.n; b.setAttribute('aria-label', 'Fondo ' + p.n); b.style.background = 'linear-gradient(135deg,' + p.c1 + ',' + p.c2 + ')'; b.style.color = p.textColor; b.setAttribute('aria-pressed', !bib.e.escena && bib.e.p === i ? 'true' : 'false'); if (!bib.e.escena && bib.e.p === i) b.style.outline = '3px solid var(--acc)'; b.onclick = () => { bib.e.p = i; bib.e.escena = null; bibCambioEstilo(); }; g.appendChild(b); });
   const e = $('#bEsc'); e.textContent = '';
-  (window.YLFondos && YLFondos.lista || []).forEach(f => { const b = el('button', 'fo'); b.type = 'button'; b.title = f.nombre; b.setAttribute('aria-label', 'Fondo ' + b.title); b.style.backgroundImage = 'url("' + YLFondos.uri(f.id, false) + '")'; if (bib.e.escena === f.id) b.style.outline = '3px solid var(--acc)'; b.onclick = () => { bib.e.escena = f.id; bibCambioEstilo(); }; e.appendChild(b); });
+  (window.YLFondos && YLFondos.lista || []).forEach(f => { const b = el('button', 'fo'); b.type = 'button'; b.title = f.nombre; b.setAttribute('aria-label', 'Fondo ' + b.title); const on = bib.e.escena === f.id; b.style.backgroundImage = 'url("' + YLFondos.uri(f.id, on) + '")'; moverAlPasar(b, f.id, on); if (on) b.style.outline = '3px solid var(--acc)'; b.onclick = () => { bib.e.escena = f.id; bibCambioEstilo(); }; e.appendChild(b); });
 }
 function bibCambioEstilo() {      // también cambia lo que ya está en pantalla, sin perder el versículo
   bibGuardar(); bibFondos(); bibMini();
@@ -1922,7 +1951,7 @@ function bibCambioEstilo() {      // también cambia lo que ya está en pantalla
     enviar(); pintarCtrl();
   }
 }
-function bibMini() { const m = $('#bMini'), d = bibDeck(bib.l, bib.c, 1, 1); m.textContent = ''; if (!d.length) return; const S = { estilo: bibEstilo() }; estilar(m, S.estilo); m.appendChild(frameEl(S, d[0])); }
+function bibMini() { const m = $('#bMini'), d = bibDeck(bib.l, bib.c, 1, 1); m.textContent = ''; if (!d.length) return; const S = { estilo: bibEstilo() }; estilar(m, S.estilo); m.style.setProperty('--sbg', bgCss(S.estilo, true)); m.appendChild(frameEl(S, d[0])); }
 function bibPintar() {
   const B = YLBiblia.datos(), L = B.libros[bib.l], sc = $('#bCap'), cont = $('#bVers'); cont.textContent = '';
   $('#bLib').value = bib.l; sc.textContent = ''; L.c.forEach((x, i) => { const o = el('option', '', 'Capítulo ' + (i + 1)); o.value = i + 1; sc.appendChild(o); }); sc.value = bib.c;

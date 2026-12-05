@@ -2058,7 +2058,12 @@ function pintarTira() {
       t.appendChild(b);
     }
   }
-  [...t.children].forEach((b, i) => { b.classList.toggle('on', i === pr.i && !pr.espera); if (i === pr.i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  // El fondo con movimiento se ve moverse en la diapositiva actual (en todas pesaría demasiado), como en el proyector
+  const mov = pr.tipo === 'cancion' && pr.S.estilo.bgMode === 'escena' && pr.S.estilo.mov ? bgCss(pr.S.estilo, true) : null;
+  [...t.children].forEach((b, i) => {
+    b.classList.toggle('on', i === pr.i && !pr.espera); if (i === pr.i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    if (mov && i === pr.i) b.style.setProperty('--sbg', mov); else b.style.removeProperty('--sbg');
+  });
   const a = t.children[pr.i]; if (a) t.scrollLeft = a.offsetLeft - (t.clientWidth - a.offsetWidth) / 2;      // la actual al centro: se ven las de antes y las de después
 }
 /* «En espera» (reemplazó a «Pantalla negra» el 2026-12-05): mientras oran o no se canta, en pantalla queda solo el fondo de la canción
@@ -2075,7 +2080,8 @@ function pintarCtrl() {
   const mini = $('#cMini'); mini.textContent = ''; mini.hidden = pr.tipo !== 'cancion';
   let txt = '';
   if (pr.tipo === 'cancion') {
-    estilar(mini, pr.S.estilo); mini.appendChild(frameEl(pr.S, pr.deck[pr.i]));
+    estilar(mini, pr.S.estilo); if (pr.S.estilo.bgMode === 'escena' && pr.S.estilo.mov) mini.style.setProperty('--sbg', bgCss(pr.S.estilo, true));      // aquí también se ve moverse
+    mini.appendChild(frameEl(pr.S, pr.deck[pr.i]));
     const s = pr.deck[pr.i]; txt = s.type === 'title' ? 'Título' : s.type === 'blank' ? 'Diapositiva vacía' : s.lines.join(' / ');
     $('#cNum').textContent = (pr.i + 1) + ' / ' + pr.deck.length;
   } else if (pr.tipo === 'drive') {

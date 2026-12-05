@@ -193,14 +193,17 @@ h2{font-size:16px;margin:0}
 #cBucle[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
 #ctrl .que #cCola{color:var(--acc)}
 /* Tira de miniaturas: todas las diapositivas de lo que está en pantalla, con la actual resaltada */
+#cEspera[aria-pressed="true"]{background:var(--amb);border-color:var(--amb);color:#0C1A2E}
 #cTira{flex:1 1 100%;position:relative;display:flex;gap:8px;overflow-x:auto;padding:3px 3px 7px;scrollbar-width:thin}
-#cTira button{position:relative;flex:none;width:var(--tw,260px);padding:0;border:2px solid var(--bd);border-radius:8px;overflow:hidden;background:#000;opacity:.72}
+#cTira button{position:relative;flex:none;height:var(--th,118px);padding:0;border:2px solid var(--bd);border-radius:8px;overflow:hidden;background:#000;opacity:.72}
 #cTira button:hover{opacity:1;border-color:var(--acc)}
 #cTira button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);opacity:1}
 #cTira button i{position:absolute;left:4px;top:3px;z-index:1;font:600 10px 'IBM Plex Mono',monospace;font-style:normal;color:#fff;background:rgba(12,26,46,.78);border-radius:4px;padding:0 4px}
-#cTira .tx2{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;padding:15px 8px 6px;background:#101b2b;color:#e8eef5;font-size:calc(var(--tw,260px) * .068);line-height:1.25;text-align:center;white-space:pre-line;overflow:hidden}
+#cTira .tx2{height:100%;width:calc(var(--th,118px) * 1.9);display:flex;align-items:center;justify-content:center;padding:15px 8px 6px;background:#101b2b;color:#e8eef5;font-size:calc(var(--th,118px) * .118);font-weight:600;line-height:1.25;text-align:center;white-space:pre-line;overflow:hidden}
 #cTira .tx2.sin{color:#7f93ab}
-#cTira img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+#cTira img{display:block;height:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+/* Cuadros de una canción: la letra misma, grande y legible, sobre los colores de la canción (no la diapositiva achicada) */
+#cTira .tx2.can{background:var(--sbg,#101b2b);color:var(--stx,#e8eef5);text-shadow:0 1px 3px rgba(0,0,0,.6);background-size:cover;background-position:center}
 #print{display:none}
 /* Tamaño de las miniaturas del control (− / +) */
 #ctrl .tz{display:flex;align-items:center;gap:4px}
@@ -208,6 +211,10 @@ h2{font-size:16px;margin:0}
 #ctrl .tz span{font:500 11px 'IBM Plex Mono',monospace;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 /* Botón Editar con texto en la Biblioteca */
 .pz .op.ed{width:auto;padding:0 12px;font-weight:700;color:var(--acc);font-size:13.5px;white-space:nowrap}
+.pz .op.del:hover{color:var(--mal,#EF5350)}
+fieldset.dest{border:1px solid var(--bd);border-radius:10px;padding:8px 12px 10px;margin:10px 0}
+fieldset.dest legend{font-weight:700;padding:0 6px}
+fieldset.dest .marcar{display:flex;align-items:center;gap:6px;margin-top:6px}
 /* Soltar un PowerPoint */
 #suelta{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(5,12,22,.78);pointer-events:none}
 #suelta div{border:3px dashed var(--acc);border-radius:22px;padding:48px 60px;text-align:center;color:#fff;font:700 22px Sora,Inter,sans-serif;background:rgba(12,26,46,.6)}
@@ -252,7 +259,7 @@ h2{font-size:16px;margin:0}
 }
 @media (max-width:640px){
   .barra-in{padding:10px 14px}.tabs{padding:0 8px}
-  #ctrl{padding:8px 14px calc(8px + env(safe-area-inset-bottom))}#ctrl .mini{width:120px}#ctrl .que{flex-basis:140px}#cTira button{width:min(var(--tw,260px),62vw)}#cTira .tx2{font-size:calc(min(var(--tw,260px),62vw) * .068)}
+  #ctrl{padding:8px 14px calc(8px + env(safe-area-inset-bottom))}#ctrl .mini{width:120px}#ctrl .que{flex-basis:140px}#cTira .tx2{width:min(calc(var(--th,118px) * 1.9),62vw)}
   main{padding:14px 14px 96px}
   .solo-pc{display:none!important}
   .bt{min-height:44px}
@@ -315,7 +322,8 @@ h2{font-size:16px;margin:0}
     </div>
     <button class="bt" id="cEdit" hidden title="Corrige la letra de lo que está en pantalla, sin dejar de proyectar">✎ Editar letra</button>
     <div class="tz" id="cTz" hidden><span>Miniaturas</span><button class="bt" id="tzMenos" title="Miniaturas más pequeñas" aria-label="Miniaturas más pequeñas">−</button><button class="bt" id="tzMas" title="Miniaturas más grandes" aria-label="Miniaturas más grandes">+</button></div>
-    <button class="bt" id="cNegro" aria-pressed="false" title="Deja la pantalla en negro sin perder la diapositiva (tecla B)">Pantalla negra</button>
+    <button class="bt" id="cEspera" hidden aria-pressed="false" title="Mientras oran o no se canta: en una canción queda solo su fondo, sin letra; con otra cosa, la pantalla de la cruz (tecla E o B). Clic en una diapositiva para volver">⏸ En espera</button>
+
     <button class="bt mal" id="cQuitar" title="Quita esto de la pantalla de proyección">Quitar</button>
     <div id="cTira" hidden aria-label="Diapositivas"></div>
   </div>
@@ -329,6 +337,8 @@ h2{font-size:16px;margin:0}
         <span class="dim" id="lcount"></span>
         <button class="bt" id="bVideo" title="Elige un video de esta computadora y lo muestra en la pantalla de proyección">▶ Video de la computadora</button>
         <input type="file" id="fPv" accept="video/*,.mp4,.m4v,.webm,.mov,.mkv" hidden>
+        <button class="bt" id="bFoto" title="Elige una foto de esta computadora y la muestra en la pantalla de proyección">🖼 Foto de la computadora</button>
+        <input type="file" id="fFoto" accept="image/*" hidden>
         <button class="bt" id="bVent" hidden title="Muestra en la pantalla de proyección una ventana de esta computadora: una llamada de Zoom o Meet, un PowerPoint abierto, una pestaña con Canva…">🖥 Mostrar una ventana</button>
         <button class="bt" id="bAct" title="Vuelve a leer la carpeta de Drive">↻ Actualizar</button>
         <button class="bt" id="bCarp" aria-haspopup="menu" title="La carpeta de Drive de la organización y proyectar una presentación por su enlace">☁ Drive ▾</button>
@@ -354,6 +364,8 @@ h2{font-size:16px;margin:0}
         <span class="dim sep" id="pCount"></span>
         <button class="bt" id="pComp" title="Crea un enlace de solo lectura con las letras de esta lista, para leerlas o imprimirlas sin usuario ni clave">🔗 Compartir letras</button>
         <button class="bt" id="pVideo" title="Agrega a la lista un video de esta computadora">＋ Video de la computadora</button>
+        <button class="bt" id="pFoto" title="Agrega a la lista una foto de esta computadora (queda guardada en este equipo)">＋ Foto de la computadora</button>
+        <button class="bt" id="pPpt" title="Sube un PowerPoint (.pptx) de esta computadora y elige si va a la biblioteca o solo a esta lista">⤒ Subir PowerPoint</button>
         <button class="bt pri" id="pPlay" title="Proyecta la lista desde el principio; al terminar una canción sigue la siguiente">▶ Presentar la lista</button>
       </div>
       <div id="pgrid"></div>
@@ -494,7 +506,7 @@ const SINPERMISO = 'No tienes permiso para hacer eso. Pídeselo al Responsable d
 
 /* ---------- Estado ---------- */
 let ses = null, P = null, acceso = 'ver', tab = 'lib';
-let D = { carpeta: null, lista: [], lista_el: null, lista_por: null, canciones: [], fondos: [], driveComp: {} };
+let D = { carpeta: null, lista: [], lista_el: null, lista_por: null, canciones: [], fondos: [], driveComp: {}, ocultos: new Set() };
 const EST0 = { maxLines: 6, hideLabels: true, titleSlide: true, endBlank: true, font: 'Arial', bold: true, upper: false, shadow: true, resalte: false,
   align: 'center', size: 96, textColor: '#ffffff', bgMode: 'color', c1: '#000000', c2: '#000000', fondo: null, escena: null, mov: true, video: null, videoNombre: null, overlay: 40, efecto: 'suave' };
 const estiloDe = e => Object.assign({}, EST0, e && typeof e === 'object' ? e : {});
@@ -600,7 +612,8 @@ async function comprobar() {
 function recibir(d) {
   acceso = d.acceso || acceso;
   D = { carpeta: d.carpeta || null, lista: d.lista || [], lista_el: d.lista_el || null, lista_por: d.lista_por || null, canciones: d.canciones || [], fondos: d.fondos || [],
-    driveComp: d.drive_comp && typeof d.drive_comp === 'object' ? Object.assign({}, d.drive_comp) : {} };      // { id de Drive: código } de las que se comparten solas
+    driveComp: d.drive_comp && typeof d.drive_comp === 'object' ? Object.assign({}, d.drive_comp) : {},
+    ocultos: new Set(Array.isArray(d.ocultos) ? d.ocultos.filter(x => typeof x === 'string') : []) };      // lo quitado de la Biblioteca (de Drive o de la computadora): 'd:<id>' · 'l:<ruta>'      // { id de Drive: código } de las que se comparten solas
 }
 function entrar(d) {
   recibir(d);
@@ -773,26 +786,29 @@ function driveUrls(u) {      // enlace pegado a mano → { base } presentación 
 }
 let todos = [], hallados = [];
 function libArmar() {
-  const mias = D.canciones.map(c => ({ tipo: 'c', c, name: c.titulo, sub: 'Creada aquí' + (c.autor ? ' · ' + c.autor : ''), cat: '#mias' }));
+  const mias = D.canciones.filter(c => !soloLista(c)).map(c => ({ tipo: 'c', c, name: c.titulo, sub: 'Creada aquí' + (c.autor ? ' · ' + c.autor : ''), cat: '#mias' }));
   const dr = D.lista.filter(x => x && okId(x.id)).map(x => { const name = String(x.n || '').replace(/\.pp[ts]x?$/i, '').trim(); return { tipo: 'd', id: x.id, t: x.t === 's' ? 's' : 'p', name, sub: x.c || '', cat: 'd:' + (x.c || '') }; });
   const lo = local.items.map(x => ({ tipo: 'l', x, t: x.t, name: nombreLocal(x), sub: 'Esta computadora' + (x.c ? ' · ' + x.c : ''), cat: 'l:' + x.c }));
   todos = mias.concat(dr, lo).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
-  todos.forEach(i => { i.k = norm(i.name + ' ' + i.sub); });
+  todos.forEach(i => { i.k = norm(i.name + ' ' + i.sub); i.clave = i.tipo === 'd' ? 'd:' + i.id : i.tipo === 'l' ? 'l:' + i.x.r : null; i.oc = !!i.clave && D.ocultos.has(i.clave); });
 }
+// Canción que vino de un PowerPoint subido «solo para la lista»: no aparece en la Biblioteca
+const soloLista = c => !!(c && c.estilo && c.estilo.soloLista);
 function libCats() {
   libArmar();
   const sel = $('#cat'), antes = sel.value; sel.textContent = '';
   const o = (v, t) => { const x = el('option', '', t); x.value = v; sel.appendChild(x); };
-  o('*', 'Todo'); o('#mias', 'Creadas en Yupaletras (' + D.canciones.length + ')');
+  o('*', 'Todo'); o('#mias', 'Creadas en Yupaletras (' + todos.filter(i => i.tipo === 'c').length + ')');
   if (D.lista.length) o('#drive', 'Todo lo de Drive (' + D.lista.length + ')');
   [...new Set(todos.filter(i => i.tipo === 'd').map(i => i.cat))].sort((a, b) => a.localeCompare(b, 'es')).forEach(c => o(c, 'Drive · ' + (c.slice(2) || 'Carpeta principal')));
   if (local.items.length) o('#local', 'Carpeta de la computadora (' + local.items.length + ')');
   [...new Set(todos.filter(i => i.tipo === 'l' && i.x.c).map(i => i.cat))].sort((a, b) => a.localeCompare(b, 'es')).forEach(c => o(c, 'Computadora · ' + c.slice(2)));
+  const noc = todos.filter(i => i.oc).length; if (noc) o('#ocultas', 'Quitadas de la biblioteca (' + noc + ')');
   sel.value = [...sel.options].some(x => x.value === antes) ? antes : '*';
 }
 function libRender() {
   const palabras = norm($('#q').value).split(/\s+/).filter(Boolean), cat = $('#cat').value;
-  hallados = todos.filter(i => (cat === '*' || i.cat === cat || (cat === '#drive' && i.tipo === 'd') || (cat === '#local' && i.tipo === 'l')) && palabras.every(w => i.k.includes(w)));
+  hallados = todos.filter(i => (cat === '#ocultas' ? i.oc : !i.oc) && (cat === '*' || cat === '#ocultas' || i.cat === cat || (cat === '#drive' && i.tipo === 'd') || (cat === '#local' && i.tipo === 'l')) && palabras.every(w => i.k.includes(w)));
   const g = $('#lgrid'); g.textContent = '';
   for (const it of hallados) {
     const d = el('div', 'pz'), b = el('button', 'nm', it.name);
@@ -815,7 +831,11 @@ function libRender() {
       const x = op('🔗', ya ? 'La letra está compartida: ver el enlace' : 'Compartir la letra (enlace para leerla o imprimirla)', () => it.tipo === 'c' ? compartirCancion(it.c) : compartirDrive(it));
       x.classList.add('comp'); if (ya) x.classList.add('on');
     }
-    if (puedeEditar()) op('＋', 'Agregar a la lista de reproducción', () => aLista(it.tipo === 'c' ? { k: 'c', id: it.c.id, n: it.name } : it.tipo === 'l' ? { k: 'l', t: it.t, r: it.x.r, n: it.name } : { k: 'd', id: it.id, t: it.t, n: it.name })).classList.add('mas');      // solo quien puede editar arma listas
+    if (puedeTodo()) {      // eliminar: lo creado aquí se borra; lo de Drive o de la computadora solo se quita de la Biblioteca (el archivo no se toca)
+      if (it.oc) op('↩ Volver a mostrar', 'Vuelve a aparecer en la Biblioteca', e => ocultar(it, false, e.currentTarget)).classList.add('ed');
+      else op('🗑', it.tipo === 'c' ? 'Eliminar de la biblioteca' : 'Quitar de la biblioteca (el archivo no se borra)', e => eliminarDeBib(it, e.currentTarget)).classList.add('del');
+    }
+    if (puedeEditar() && !it.oc) op('＋', 'Agregar a la lista de reproducción', () => aLista(it.tipo === 'c' ? { k: 'c', id: it.c.id, n: it.name } : it.tipo === 'l' ? { k: 'l', t: it.t, r: it.x.r, n: it.name } : { k: 'd', id: it.id, t: it.t, n: it.name })).classList.add('mas');      // solo quien puede editar arma listas
     g.appendChild(d);
   }
   $('#lcount').textContent = todos.length ? hallados.length + ' de ' + todos.length : '';
@@ -835,6 +855,31 @@ function libRender() {
     ? D.lista.length + ' presentaciones de Drive · lista leída el ' + fecha(D.lista_el) + (D.lista_por ? ' por ' + D.lista_por : '') + ' · si agregan canciones al Drive, presiona «Actualizar».'
     : '';
   if (local.estado === 'ok') $('#linfo').textContent += ($('#linfo').textContent ? ' · ' : '') + 'Carpeta «' + local.nombre + '» de esta computadora: ' + local.items.length + (local.items.length === 1 ? ' archivo' : ' archivos') + (local.tope ? ' (se leyeron solo los primeros)' : '') + '.';
+}
+function eliminarDeBib(it, btn) {
+  if (it.tipo === 'c') {
+    const enListas = listas.filter(l => l.items.some(x => x.k === 'c' && x.id === it.c.id)).map(l => '«' + l.nombre + '»');
+    if (!confirm('¿Eliminar «' + it.name + '» de la biblioteca? No se puede deshacer.' + (enListas.length ? '\n\nTambién está en ' + (enListas.length === 1 ? 'la lista ' : 'las listas ') + enListas.join(', ') + ': ahí quedará como «ya no está».' : ''))) return;
+    ocupado(btn, '…', async () => {
+      await rpc('yl_borrar_cancion', { p_id: it.c.id });
+      D.canciones = D.canciones.filter(x => x.id !== it.c.id);
+      if (ed.id === it.c.id) { ed = { id: null, titulo: '', autor: '', letra: '', estilo: Object.assign({}, ed.estilo) }; sucio = false; llenarForm(); edRender(); }
+      libCats(); libRender(); listaRender(); toast('«' + it.name + '» eliminada');
+    });
+    return;
+  }
+  const txt = it.tipo === 'd'
+    ? '¿Quitar «' + it.name + '» de la biblioteca?\n\nDeja de aparecer en Yupaletras para toda la organización, también al presionar «Actualizar». El archivo de Drive NO se borra (si ya no lo necesitan, bórrenlo en Drive). Se puede volver a mostrar desde «Quitadas de la biblioteca».'
+    : '¿Quitar «' + it.name + '» de la biblioteca?\n\nDeja de aparecer en Yupaletras. El archivo NO se borra de la computadora. Se puede volver a mostrar desde «Quitadas de la biblioteca».';
+  if (confirm(txt)) ocultar(it, true, btn);
+}
+function ocultar(it, si, btn) {
+  ocupado(btn, '…', async () => {
+    const r = await rpc('yl_ocultar', { p_clave: it.clave, p_oculto: si });
+    D.ocultos = new Set(Array.isArray(r) ? r : []);
+    libCats(); libRender();
+    toast(si ? '«' + it.name + '» se quitó de la biblioteca' : '«' + it.name + '» volvió a la biblioteca');
+  });
 }
 $('#q').addEventListener('input', libRender);
 $('#cat').addEventListener('change', libRender);
@@ -1044,7 +1089,7 @@ async function irFoto(n) {
   const actual = pr, x = pr.serie[n];
   try {
     const a = await archivoLocal(x); if (pr !== actual) return;
-    pr.i = n; pr.archivo = a; pr.fk = uid(); pr.nombre = nombreLocal(x); pr.negro = false; enviar(); pintarCtrl();
+    pr.i = n; pr.archivo = a; pr.fk = uid(); pr.nombre = nombreLocal(x); pr.negro = false; pr.espera = false; enviar(); pintarCtrl();
   } catch (e) { toast(e.message || 'No se pudo abrir la foto'); }
 }
 
@@ -1166,9 +1211,10 @@ async function estiloPptx(r) {
     Object.assign(E, { bgMode: 'fondo', fondo: f.id, overlay: 0, textColor: r.texto || '#ffffff' });
   } else if (r.color) Object.assign(E, { bgMode: 'color', c1: r.color, c2: r.color, textColor: r.texto || (claro(r.color) ? '#111111' : '#ffffff') });
   else if (r.texto) E.textColor = r.texto;
-  E.resalte = false; E.shadow = !!r.imagen || !claro(E.textColor);
+  E.resalte = false; E.shadow = !!r.imagen || !claro(E.textColor); delete E.soloLista;
   return E;
 }
+let pptDesde = 'lib';      // desde dónde se subió: la Biblioteca o la Lista de reproducción (cambia lo que viene marcado)
 async function subirPptx(files) {
   if (!puedeEditar()) { toast(SINPERMISO); return; }
   const lista = [...files].filter(f => /\.pp[st]x$/i.test(f.name || ''));
@@ -1194,13 +1240,25 @@ function decidirPptx(r) {
       letra.split('\n\n').slice(0, 60).forEach((t, i) => { const d = el('div'); d.appendChild(el('i', '', String(i + 1))); d.appendChild(el('span', '', t)); l.appendChild(d); });
       c.appendChild(l);
       c.appendChild(el('p', 'dim', 'Se guarda la letra con el fondo y el color de la presentación, para proyectarla con Yupaletras (las animaciones y la posición exacta de los textos de PowerPoint no se copian). El archivo no se sube.'));
+      // Dónde queda: en la Biblioteca, en la Biblioteca y en la lista, o solo en la lista (no aparece en la Biblioteca)
+      const nomL = listaAct() ? '«' + listaAct().nombre + '»' : 'nueva «Mi lista»';
+      const dest = el('fieldset', 'dest'); dest.appendChild(el('legend', '', 'Dónde se guarda'));
+      let destino = pptDesde === 'lista' ? 'lista' : 'lib';
+      [['lib', 'En la biblioteca'], ['ambas', 'En la biblioteca y en la lista ' + nomL], ['lista', 'Solo en la lista ' + nomL + ' (no aparece en la biblioteca)']].forEach(([v, t]) => {
+        const lb = el('label', 'marcar'), x = el('input'); x.type = 'radio'; x.name = 'pDest'; x.value = v; x.checked = v === destino; x.onchange = () => { destino = v; };
+        lb.appendChild(x); lb.appendChild(document.createTextNode(' ' + t)); dest.appendChild(lb);
+      });
+      c.appendChild(dest);
       const pie = el('div', 'fila'), no = el('button', 'bt', 'Cancelar'), edi = el('button', 'bt', '✎ Editar antes de guardar'), gu = el('button', 'bt pri', 'Guardar tal como está');
       no.onclick = () => cerrar('sigue');
       const tit = () => inp.value.trim() || r.nombre;
       gu.onclick = () => ocupado(gu, 'Guardando…', async () => {
-        const E = await estiloPptx(r);
+        const E = await estiloPptx(r); if (destino === 'lista') E.soloLista = true;
         const k = await rpc('yl_guardar_cancion', { p_id: null, p_titulo: tit(), p_autor: '', p_letra: letra, p_estilo: E });
-        D.canciones.push(k); libCats(); libRender(); listaRender(); toast('«' + k.titulo + '» quedó en la Biblioteca'); cerrar('sigue');
+        D.canciones.push(k); libCats(); libRender();
+        if (destino !== 'lib') aLista({ k: 'c', id: k.id, n: k.titulo }); else listaRender();
+        const nl = listaAct() ? '«' + listaAct().nombre + '»' : '';
+        toast('«' + k.titulo + '» ' + (destino === 'lib' ? 'quedó en la Biblioteca' : destino === 'ambas' ? 'quedó en la Biblioteca y en la lista ' + nl : 'quedó solo en la lista ' + nl)); cerrar('sigue');
       });
       edi.onclick = () => {
         if (sucio && !confirm('Tienes cambios sin guardar en «Crear diapositivas». Si abres este PowerPoint, se pierden. ¿Continuar?')) return;
@@ -1218,7 +1276,8 @@ function decidirPptx(r) {
     (c.querySelector('.bt.pri') || c).focus();
   });
 }
-$('#bPpt').onclick = () => $('#fPpt').click();
+$('#bPpt').onclick = () => { pptDesde = 'lib'; $('#fPpt').click(); };
+$('#pPpt').onclick = () => { pptDesde = 'lista'; $('#fPpt').click(); };
 $('#fPpt').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) subirPptx(f); });
 {
   let n = 0; const hayArchivo = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
@@ -1228,6 +1287,7 @@ $('#fPpt').addEventListener('change', e => { const f = [...e.target.files]; e.ta
   document.addEventListener('drop', e => {
     if (!hayArchivo(e)) return; e.preventDefault(); n = 0; $('#suelta').hidden = true;
     if (!puedeEditar() || $('#app').hidden) return;
+    pptDesde = $('#vLista').hidden ? 'lib' : 'lista';
     const f = [...e.dataTransfer.files]; if (f.length) subirPptx(f);
   });
 }
@@ -1244,7 +1304,7 @@ const claveU = () => ((P && (P.usuario || P.email)) || '') + (COMO ? ':como' : '
 let listas = [], listaSel = null, cola = null, colaPend = null;
 const archivos = new Map();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const okItem = x => x && typeof x.u === 'string' && typeof x.n === 'string' && ((x.k === 'c' && typeof x.id === 'string') || (x.k === 'd' && okId(x.id)) || (x.k === 'l' && typeof x.r === 'string' && /^[pfv]$/.test(x.t)) || x.k === 'v');
+const okItem = x => x && typeof x.u === 'string' && typeof x.n === 'string' && ((x.k === 'c' && typeof x.id === 'string') || (x.k === 'd' && okId(x.id)) || (x.k === 'l' && typeof x.r === 'string' && /^[pfv]$/.test(x.t)) || x.k === 'v' || x.k === 'f');
 const deBase = r => ({ id: r.id || null, nombre: String(r.nombre || 'Lista').slice(0, 60), ver: 0, comp: /^[0-9a-f]{32}$/.test(r.comp || '') ? r.comp : null,
   items: (Array.isArray(r.items) ? r.items : []).filter(okItem).map(x => ({ u: x.u, k: x.k, id: x.id, t: x.k === 'l' ? x.t : x.t === 's' ? 's' : 'p', r: x.k === 'l' ? x.r : undefined, n: x.n.slice(0, 120) })) });
 const guardarSel = () => { try { if (listaSel && listaSel.id) localStorage.setItem('yl_lista_sel:' + claveU(), listaSel.id); } catch (e) { } };
@@ -1440,7 +1500,8 @@ function aLista(item) {
   toast('Agregada a la lista «' + l.nombre + '» (' + l.items.length + ')');
 }
 function subItem(x) {
-  if (x.k === 'c') return D.canciones.some(c => c.id === x.id) ? 'Creada en Yupaletras' : 'Ya no está en la biblioteca';
+  if (x.k === 'c') { const c = D.canciones.find(k => k.id === x.id); return !c ? 'Ya no está en la biblioteca' : soloLista(c) ? 'PowerPoint subido solo para la lista' : 'Creada en Yupaletras'; }
+  if (x.k === 'f') return fotosHay.has(x.u) || archivos.has(x.u) ? 'Foto de esta computadora' : 'Foto de esta computadora · habrá que elegirla otra vez en este equipo';
   if (x.k === 'd') return x.t === 's' ? 'Presentación de Drive' : 'PowerPoint de Drive';
   if (x.k === 'l' && x.t === 'p') return 'PowerPoint de la computadora · ya no se proyecta desde ahí: súbelo a la carpeta de Drive';
   if (x.k === 'l') return (x.t === 'f' ? 'Foto' : 'Video') + ' de la carpeta de la computadora' + (enLocal(x) ? '' : ' · no está en la carpeta de este equipo');
@@ -1454,7 +1515,7 @@ function listaRender() {
   if (!listas.length) { const o = el('option', '', 'Sin listas todavía'); o.value = ''; sel.appendChild(o); }
   sel.value = l ? String(listas.indexOf(l)) : ''; sel.disabled = listas.length < 2;
   const ed_ = puedeEditar();
-  $('#pRen').hidden = $('#pBorrar').hidden = !l || !ed_; $('#pNueva').hidden = $('#pVideo').hidden = !ed_;
+  $('#pRen').hidden = $('#pBorrar').hidden = !l || !ed_; $('#pNueva').hidden = $('#pVideo').hidden = $('#pFoto').hidden = $('#pPpt').hidden = !ed_;
   $('#pPlay').disabled = !(l && l.items.length);
   $('#pComp').hidden = !l || !ed_; $('#pComp').textContent = l && l.comp ? '🔗 Letras compartidas' : '🔗 Compartir letras'; $('#pComp').classList.toggle('on', !!(l && l.comp));
   $('#tLista').textContent = l && l.items.length ? ' (' + l.items.length + ')' : '';
@@ -1469,7 +1530,7 @@ function listaRender() {
     if (ed_) {
       op('↑', 'Subir', () => listaMover(l, i, -1), i === 0);
       op('↓', 'Bajar', () => listaMover(l, i, 1), i === l.items.length - 1);
-      op('✕', 'Quitar de la lista', () => { if (cola && cola.l === l && cola.u === x.u) cola = null; archivos.delete(x.u); l.items.splice(i, 1); guardarLista(l); listaRender(); if (pr) pintarCtrl(); });
+      op('✕', 'Quitar de la lista', () => { if (cola && cola.l === l && cola.u === x.u) cola = null; archivos.delete(x.u); if (x.k === 'f') { fotosHay.delete(x.u); FotosBD.quitar(x.u).catch(() => { }); } l.items.splice(i, 1); guardarLista(l); listaRender(); if (pr) pintarCtrl(); limpiarSoloLista(x); });
     }
     g.appendChild(d);
   });
@@ -1525,6 +1586,15 @@ function colaIr(l, i, alFinal) {
     const y = enLocal(x);
     if (!y) { toast(local.estado === 'pide' ? 'Primero permite leer la carpeta de la computadora (en la Biblioteca).' : '«' + x.n + '» no está en la carpeta de este equipo. Elige la carpeta en la Biblioteca o quítalo de la lista.'); return; }
     colaPend = pend; proyectarLocal(y, x.n, tk);
+  } else if (x.k === 'f') {      // foto de esta computadora: en memoria, o guardada en este equipo
+    if (!asegurarPantalla()) return;
+    const ver = a => { colaPend = pend; ponerFoto(a, x.n, tk); };
+    const f = archivos.get(x.u); if (f) { ver(f); return; }
+    FotosBD.sacar(x.u).catch(() => null).then(b => {
+      if (b) { archivos.set(x.u, b); ver(b); return; }
+      toast('Esta foto no está guardada en este equipo: elige otra vez «' + x.n + '»');
+      elegirFoto(a => { archivos.set(x.u, a); FotosBD.poner(x.u, a).then(() => fotosHay.add(x.u)).catch(() => { }); listaRender(); ver(a); });
+    });
   } else {
     const f = archivos.get(x.u);
     if (f) { colaPend = pend; proyectarVideo(f, x.n, tk); return; }
@@ -1586,6 +1656,39 @@ async function mostrarVentana() {
 }
 $('#bVent').onclick = mostrarVentana;
 const soltarVentana = sig => { if (pr && pr.tipo === 'ventana' && pr !== sig) { try { pr.stream.getTracks().forEach(x => x.stop()); } catch (e) { } } };
+/* Fotos de la computadora: se proyectan tal cual, no se suben. En una lista, la foto se guarda en este equipo (IndexedDB)
+   para que siga ahí al volver a abrir; en otro equipo hay que elegirla otra vez. */
+const FotosBD = (() => {
+  const abrir = () => new Promise((ok, mal) => { const r = indexedDB.open('yupaletras-fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+  const op = (modo, f) => abrir().then(db => new Promise((ok, mal) => { const tx = db.transaction('f', modo), q = f(tx.objectStore('f')); tx.oncomplete = () => { db.close(); ok(q ? q.result : undefined); }; tx.onerror = tx.onabort = () => { db.close(); mal(tx.error); }; }));
+  return { poner: (u, b) => op('readwrite', st => st.put(b, u)), sacar: u => op('readonly', st => st.get(u)), quitar: u => op('readwrite', st => st.delete(u)), claves: () => op('readonly', st => st.getAllKeys()) };
+})();
+const fotosHay = new Set();
+FotosBD.claves().then(k => { (k || []).forEach(x => fotosHay.add(String(x))); listaRender(); }).catch(() => { });
+let alFoto = null;
+function elegirFoto(f) { alFoto = f; $('#fFoto').click(); }
+$('#fFoto').addEventListener('change', e => {
+  const a = e.target.files[0], f = alFoto; e.target.value = ''; alFoto = null;
+  if (!a || !f) return;
+  if (!/^image\//.test(a.type)) { toast('Ese archivo no es una foto.'); return; }
+  f(a);
+});
+const nombreFoto = f => String(f.name || 'Foto').replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || 'Foto';
+const ponerFoto = (a, nombre, tk) => poner({ tipo: 'foto', archivo: a, fk: uid(), nombre, serie: [{}], i: 0, tk });
+$('#bFoto').onclick = () => { if (asegurarPantalla()) elegirFoto(a => ponerFoto(a, nombreFoto(a))); };
+$('#pFoto').onclick = () => elegirFoto(a => {
+  const l = listaAct() || nuevaLista('Mi lista'), x = { u: uid(), k: 'f', n: nombreFoto(a) };
+  archivos.set(x.u, a); l.items.push(x); guardarLista(l); listaRender(); if (pr) pintarCtrl();
+  FotosBD.poner(x.u, a).then(() => { fotosHay.add(x.u); listaRender(); }).catch(() => { });
+  toast('Foto agregada a la lista «' + l.nombre + '» (' + l.items.length + ')');
+});
+// Una canción subida «solo para la lista» que ya no está en ninguna lista se borra (solo puede el Responsable)
+function limpiarSoloLista(x) {
+  if (x.k !== 'c' || !puedeTodo()) return;
+  const c = D.canciones.find(k => k.id === x.id);
+  if (!soloLista(c) || listas.some(l => l.items.some(y => y.k === 'c' && y.id === x.id))) return;
+  rpc('yl_borrar_cancion', { p_id: c.id }).then(() => { D.canciones = D.canciones.filter(k => k.id !== c.id); }).catch(() => { });
+}
 $('#pVideo').onclick = () => elegirVideo(a => {
   const l = listaAct() || nuevaLista('Mi lista'), x = { u: uid(), k: 'v', n: nombreVideo(a) };
   archivos.set(x.u, a); l.items.push(x); guardarLista(l); listaRender(); if (pr) pintarCtrl();
@@ -1894,13 +1997,13 @@ function enviar() {      // manda a la pantalla el estado completo (sirve tambi�
   if (!pr) { decir({ t: 'nada' }); return; }
   // prox: si la lista sigue con una presentación de Google, la pantalla la va cargando para que el salto sea instantáneo
   const p = colaPos(), x = p >= 0 ? cola.l.items[p + 1] : null, prox = x && x.k === 'd' ? baseDocs(x.id) : null;
-  if (pr.tipo === 'cancion') { const v = videoDe(pr.S.estilo); decir({ t: 'cancion', vars: varsDe(pr.S.estilo), partes: partesDe(pr.S, pr.deck[pr.i]), rs: !!pr.S.estilo.resalte, ef: EFECTOS.includes(pr.S.estilo.efecto) ? pr.S.estilo.efecto : 'suave', negro: pr.negro, prox,
+  if (pr.tipo === 'cancion') { const v = videoDe(pr.S.estilo); decir({ t: 'cancion', vars: varsDe(pr.S.estilo), partes: pr.espera ? [] : partesDe(pr.S, pr.deck[pr.i]), rs: !!pr.S.estilo.resalte, ef: EFECTOS.includes(pr.S.estilo.efecto) ? pr.S.estilo.efecto : 'suave', negro: pr.negro, prox,
     video: v ? { id: v.id, osc: Math.max(0, Math.min(85, +pr.S.estilo.overlay || 0)) / 100 } : null }); }
-  else if (pr.tipo === 'drive') decir({ t: 'drive', base: pr.base, n: pr.i + 1, total: pr.total || 0, negro: pr.negro, prox });
-  else if (pr.tipo === 'video') { try { decir({ t: 'video', archivo: pr.archivo, vk: pr.vk, pausa: pr.pausa, bucle: pr.bucle, negro: pr.negro, prox }); } catch (e) { toast('No se pudo mandar el video a la pantalla de proyección.'); } }
-  else if (pr.tipo === 'foto') { try { decir({ t: 'foto', archivo: pr.archivo, fk: pr.fk, negro: pr.negro, prox }); } catch (e) { toast('No se pudo mandar la foto a la pantalla de proyección.'); } }
-  else if (pr.tipo === 'ventana') { decir({ t: 'ventana', vk: pr.vk, negro: pr.negro, prox }); darVentana(); }
-  else decir({ t: 'visor', url: pr.url, negro: pr.negro, prox });
+  else if (pr.tipo === 'drive') decir({ t: 'drive', base: pr.base, n: pr.i + 1, total: pr.total || 0, negro: pr.negro, espera: !!pr.espera, prox });
+  else if (pr.tipo === 'video') { try { decir({ t: 'video', archivo: pr.archivo, vk: pr.vk, pausa: pr.pausa, bucle: pr.bucle, negro: pr.negro, espera: !!pr.espera, prox }); } catch (e) { toast('No se pudo mandar el video a la pantalla de proyección.'); } }
+  else if (pr.tipo === 'foto') { try { decir({ t: 'foto', archivo: pr.archivo, fk: pr.fk, negro: pr.negro, espera: !!pr.espera, prox }); } catch (e) { toast('No se pudo mandar la foto a la pantalla de proyección.'); } }
+  else if (pr.tipo === 'ventana') { decir({ t: 'ventana', vk: pr.vk, negro: pr.negro, espera: !!pr.espera, prox }); darVentana(); }
+  else decir({ t: 'visor', url: pr.url, negro: pr.negro, espera: !!pr.espera, prox });
 }
 const reloj = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 let arrastre = 0;      // mientras se mueve la barra del video, no se la pisa con el avance que informa la pantalla
@@ -1930,7 +2033,7 @@ const idDiapo = x => typeof x === 'string' && /^[\w.-]{1,80}$/.test(x);
 let tiraDe = null;
 function pintarTira() {
   const t = $('#cTira'), n = !pr ? 0 : pr.tipo === 'cancion' ? pr.deck.length : pr.tipo === 'drive' && pr.textos ? pr.textos.length : 0;
-  t.hidden = n < 2;
+  t.hidden = n < 2; pintarEspera();
   if (n < 2) { t.textContent = ''; tiraDe = null; return; }
   if (pr.tipo === 'cancion') estilar(t, pr.S.estilo);
   // Un id por diapositiva; si no cuadran con las diapositivas, mejor el texto que una imagen equivocada
@@ -1939,7 +2042,10 @@ function pintarTira() {
     tiraDe = pr; t.textContent = ''; t.dataset.foto = String(conFoto);
     for (let i = 0; i < n; i++) {
       const b = el('button'); b.appendChild(el('i', '', String(i + 1)));
-      if (pr.tipo === 'cancion') b.appendChild(frameEl(pr.S, pr.deck[i]));
+      if (pr.tipo === 'cancion') {
+        const s0 = pr.deck[i], tx = partesDe(pr.S, s0).map(x => x.txt).join('\n').trim();
+        b.appendChild(el('div', 'tx2 can' + (tx ? '' : ' sin'), tx || (s0.type === 'blank' ? 'Vacía' : 'Sin letra')));
+      }
       else {
         const l = pr.textos[i], hay = l && l.length, tx = el('div', 'tx2' + (hay ? '' : ' sin'), hay ? l.join('\n') : 'Sin texto');
         if (conFoto && idDiapo(pr.ids[i])) {
@@ -1952,9 +2058,16 @@ function pintarTira() {
       t.appendChild(b);
     }
   }
-  [...t.children].forEach((b, i) => { b.classList.toggle('on', i === pr.i); if (i === pr.i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  [...t.children].forEach((b, i) => { b.classList.toggle('on', i === pr.i && !pr.espera); if (i === pr.i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   const a = t.children[pr.i]; if (a) t.scrollLeft = a.offsetLeft - (t.clientWidth - a.offsetWidth) / 2;      // la actual al centro: se ven las de antes y las de después
 }
+/* «En espera» (reemplazó a «Pantalla negra» el 2026-12-05): mientras oran o no se canta, en pantalla queda solo el fondo de la canción
+   (sin letra); con cualquier otra cosa (Drive, foto, video, ventana), la pantalla de la cruz.
+   Se vuelve con un clic en cualquier diapositiva, con las flechas o con la tecla E. */
+const puedeEspera = () => !!pr;
+function pintarEspera() { const b = $('#cEspera'); b.hidden = !puedeEspera(); if (!b.hidden) b.setAttribute('aria-pressed', pr.espera ? 'true' : 'false'); }
+function alternarEspera() { if (!puedeEspera()) return; pr.espera = !pr.espera; pr.negro = false; enviar(); pintarCtrl(); }
+$('#cEspera').onclick = alternarEspera;
 function pintarCtrl() {
   const c = $('#ctrl'); c.hidden = !pr; pintarTira(); medirBarra();
   if (!pr) return;
@@ -1971,7 +2084,7 @@ function pintarCtrl() {
   } else if (pr.tipo === 'foto') { txt = 'Foto de esta computadora'; $('#cNum').textContent = (pr.i + 1) + ' / ' + pr.serie.length; }
   else if (pr.tipo === 'ventana') { txt = 'En vivo desde esta computadora · el sonido sale por su propio programa · no minimices esa ventana'; $('#cNum').textContent = ''; }
   else { txt = 'Se maneja en la propia pantalla de proyección: haz clic ahí y pasa con sus flechas'; $('#cNum').textContent = ''; }
-  $('#cTxt').textContent = pr.negro ? 'Pantalla en negro' : txt;
+  $('#cTxt').textContent = pr.negro ? 'Pantalla en negro' : pr.espera ? 'En espera: en pantalla no hay letra (clic en una diapositiva para volver)' : txt;
   const nav = pr.tipo === 'cancion' || pr.tipo === 'drive' || pr.tipo === 'foto'; $('#cAnt').hidden = !nav; $('#cSig').hidden = !nav; $('#cNum').hidden = !nav;
   $('#cVid').hidden = pr.tipo !== 'video'; pintarVid();
   // Si viene de una lista de reproducción: en qué puesto va, qué sigue, y los saltos de canción
@@ -1981,7 +2094,6 @@ function pintarCtrl() {
   if (pos >= 0) $('#cCola').textContent = 'Lista «' + cola.l.nombre + '» · ' + (pos + 1) + ' de ' + n + (haySig ? ' · sigue: ' + cola.l.items[pos + 1].n : ' · es la última');
   $('#cAnt').disabled = pr.i <= 0 && !hayAnt && !(pr.bib && !pr.bib.rango);
   $('#cSig').disabled = (pr.tipo === 'cancion' ? pr.i >= pr.deck.length - 1 : pr.tipo === 'foto' ? pr.i >= pr.serie.length - 1 : !!(pr.total && pr.i >= pr.total - 1)) && !haySig && !(pr.bib && !pr.bib.rango);
-  $('#cNegro').setAttribute('aria-pressed', pr.negro ? 'true' : 'false');
   $('#cEdit').hidden = !puedeEditar() || !((pr.tipo === 'cancion' && !pr.bib) || (pr.tipo === 'drive' && pr.textos && pr.textos.some(l => l && l.length)));
   $('#cTz').hidden = $('#cTira').hidden;
   bibMarcar();
@@ -1993,9 +2105,9 @@ function ir(n, sinSalto) {
     if (n > tope && (pr.tipo !== 'drive' || pr.total) && pos < cola.l.items.length - 1) { colaIr(cola.l, pos + 1); return; }
     if (n < 0 && pos > 0) { colaIr(cola.l, pos - 1, true); return; }
   }
-  if (pr.tipo === 'foto') { n = Math.max(0, Math.min(tope, n)); if (n !== pr.i) irFoto(n); else if (pr.negro) { pr.negro = false; enviar(); pintarCtrl(); } return; }
+  if (pr.tipo === 'foto') { n = Math.max(0, Math.min(tope, n)); if (n !== pr.i) irFoto(n); else if (pr.negro || pr.espera) { pr.negro = false; pr.espera = false; enviar(); pintarCtrl(); } return; }
   if (pr.bib && !sinSalto && (n > tope || n < 0) && pos < 0 && bibSeguir(n > tope ? 1 : -1)) return;
-  pr.i =Math.max(0, Math.min(tope, n)); pr.negro = false; enviar(); pintarCtrl();
+  pr.i =Math.max(0, Math.min(tope, n)); pr.negro = false; pr.espera = false; enviar(); pintarCtrl();
 }
 function poner(nuevo) {
   // Solo sigue siendo «de la lista» si lo puso la lista (tk); cualquier otra cosa que se proyecte la suelta
@@ -2036,7 +2148,7 @@ function proyectarDrive(base, nombre, id, desde, tk) {
 function proyectarVisor(url, nombre) { if (asegurarPantalla()) poner({ tipo: 'visor', url, nombre }); }
 function tecla(k) {
   if (!pr) return false;
-  if (pr.tipo === 'video' && k !== 'b' && k !== 'B' && k !== '.') {      // en un video: espacio pausa, las flechas saltan 10 segundos
+  if (pr.tipo === 'video' && !['b', 'B', '.', 'e', 'E'].includes(k)) {      // en un video: espacio pausa, las flechas saltan 10 segundos
     if (k === ' ' || k === 'Enter') vPausa();
     else if (k === 'ArrowRight') vIr(pr.cur + 10);
     else if (k === 'ArrowLeft') vIr(pr.cur - 10);
@@ -2048,24 +2160,25 @@ function tecla(k) {
   else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') ir(pr.i - 1);
   else if (k === 'Home') ir(0, true);
   else if (k === 'End' && (pr.tipo !== 'drive' || pr.total)) ir(9999, true);
-  else if (k === 'b' || k === 'B' || k === '.') { pr.negro = !pr.negro; enviar(); pintarCtrl(); }
+  else if (['b', 'B', '.', 'e', 'E'].includes(k)) alternarEspera();      // la antigua «pantalla negra» (B) ahora también pone «En espera»
   else return false;
   return true;
 }
 $('#cAnt').onclick = () => ir(pr.i - 1);
 $('#cSig').onclick = () => ir(pr.i + 1);
-$('#cNegro').onclick = () => { if (!pr) return; pr.negro = !pr.negro; enviar(); pintarCtrl(); };
 $('#cQuitar').onclick = quitar;
 /* Miniaturas del control más grandes o más chicas (se recuerda en este equipo) */
-let tiraW = 260; try { tiraW = Math.max(160, Math.min(440, +localStorage.getItem('yl_tira') || 260)); } catch (e) { }
+// 2026-12-05: Christian quiere leer bien la letra de antes y de después, sin que el panel de control crezca: los cuadros muestran la letra
+// grande en un alto moderado; − / + cambian ese alto (se recuerda en este equipo)
+let tiraW = 118; try { tiraW = Math.max(80, Math.min(220, +localStorage.getItem('yl_tira3') || 118)); } catch (e) { }
 function tamTira(d) {
-  tiraW = Math.max(160, Math.min(440, tiraW + d)); document.documentElement.style.setProperty('--tw', tiraW + 'px');
-  try { localStorage.setItem('yl_tira', tiraW); } catch (e) { }
-  $('#tzMenos').disabled = tiraW <= 160; $('#tzMas').disabled = tiraW >= 440;
+  tiraW = Math.max(80, Math.min(220, tiraW + d)); document.documentElement.style.setProperty('--th', tiraW + 'px');
+  try { localStorage.setItem('yl_tira3', tiraW); } catch (e) { }
+  $('#tzMenos').disabled = tiraW <= 80; $('#tzMas').disabled = tiraW >= 220;
   if (pr) { const t = $('#cTira'), a = t.children[pr.i]; if (a) t.scrollLeft = a.offsetLeft - (t.clientWidth - a.offsetWidth) / 2; medirBarra(); }
 }
 tamTira(0);
-$('#tzMenos').onclick = () => tamTira(-40); $('#tzMas').onclick = () => tamTira(40);
+$('#tzMenos').onclick = () => tamTira(-20); $('#tzMas').onclick = () => tamTira(20);
 
 /* Editar la letra mientras se proyecta: lo corregido sale en pantalla en la misma diapositiva.
    Una canción de la biblioteca también puede guardarse; lo de Drive pasa a proyectarse como letra (el archivo de Drive no cambia). */

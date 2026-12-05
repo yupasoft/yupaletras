@@ -199,6 +199,7 @@ function estrofas(letra, titulo) {
   const out = [];
   for (const b of String(letra || '').replace(/\r/g, '').split(/\n[ \t]*(?:\n[ \t]*)+/)) {
     const lineas = b.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lineas.length === 1 && /^\[Imagen de Drive [\w-]+\/[\w.-]+\]$/.test(lineas[0])) continue;      // diapositiva de imagen: aquí solo va la letra
     if (lineas.length) out.push(lineas);
   }
   // La primera diapositiva de una presentación suele ser solo el título: ya está arriba, no se repite

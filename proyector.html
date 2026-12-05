@@ -47,6 +47,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #dr[hidden]{display:block!important;opacity:0;pointer-events:none}
 #dr iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;z-index:1;background:#000}
 #dr iframe.on{opacity:1;z-index:2}
+/* Presentación de Drive como imagen (2026-12-05): la diapositiva ya terminada, sin animaciones (con el reproductor de Google, la letra
+   con animación de entrada se quedaba escondida). SVG: la letra sale nítida a cualquier tamaño; si no llega, JPEG. */
+#dr img.di{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;z-index:1;background:#000}
+#dr img.di.on{opacity:1;z-index:3}
+#stage .slide img.im{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:3}
 #visor{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#000}
 /* Video de la computadora: entero en pantalla, sin recortar */
 #vd{position:absolute;inset:0;background:#000}
@@ -152,6 +157,11 @@ function cancion(m) {
     for (const linea of String(p.txt || '').split(/\n/)) { const ln = document.createElement('div'); ln.className = 'ln'; ln.style.setProperty('--k', k++); const sp = document.createElement('span'); sp.textContent = linea || ' '; ln.appendChild(sp); t.appendChild(ln); }
     t.style.setProperty('--fs', +p.fs || 40); d.appendChild(t);
   }
+  if (m.img && okDid(m.img.did) && okPid(m.img.pid)) {      // diapositiva de imagen (de una presentación de Drive pasada a Yupasoft)
+    const im = document.createElement('img'); im.className = 'im'; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.draggable = false;
+    im.onerror = () => { if (/\/export\/svg/.test(im.src)) im.src = imgDe(m.img.did, m.img.pid, 'jpeg'); };
+    im.src = imgDe(m.img.did, m.img.pid, 'svg'); d.appendChild(im);
+  }
   st.appendChild(d);
   quitarPeli(); soltarDrive(); quitarVisor(); st.hidden = false; $('dr').hidden = true;
 }
@@ -170,7 +180,26 @@ function marco(base, k) {
   f.src = base + '#slide=' + k;
   $('dr').appendChild(f); return o;
 }
-function soltarDrive() { pool.forEach(o => o.f.remove()); pool.clear(); dv = null; }
+function soltarDrive() { pool.forEach(o => o.f.remove()); pool.clear(); dv = null; soltarImgs(); }
+const DOCS = 'https://docs.google.com/presentation/d/', okDid = x => typeof x === 'string' && /^[\w-]{10,100}$/.test(x), okPid = x => typeof x === 'string' && /^[\w.-]{1,80}$/.test(x);
+const imgDe = (did, pid, fmt) => DOCS + did + '/export/' + fmt + '?pageid=' + encodeURIComponent(pid);
+// Imágenes de las diapositivas: la actual y las vecinas se cargan de antemano para que el cambio sea instantáneo
+const imgs = new Map(), malas = new Map(); let diAhora = null, diVista = null, diM = null;      // malas: las que Google no dio (van con su reproductor; se reintenta pasado un minuto)
+function soltarImgs() { imgs.forEach(o => o.im.remove()); imgs.clear(); diAhora = diVista = diM = null; }
+function cargarImg(did, pid) {
+  const k = did + '/' + pid; if (imgs.has(k)) return imgs.get(k);
+  const im = document.createElement('img'), o = { im, listo: false, mal: false };
+  im.className = 'di'; im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.draggable = false;
+  im.onload = () => { o.listo = true; verImg(); };
+  im.onerror = () => { if (/\/export\/svg/.test(im.src)) im.src = imgDe(did, pid, 'jpeg'); else { o.mal = true; verImg(); } };
+  im.src = imgDe(did, pid, 'svg'); $('dr').appendChild(im); imgs.set(k, o); return o;
+}
+function verImg() {
+  const o = diAhora && imgs.get(diAhora); if (!o) return;
+  if (o.mal) { const m = diM; malas.set(diAhora, Date.now()); soltarImgs(); if (m) driveMarco(m); return; }      // Google no dio la imagen: como antes, con su reproductor
+  if (!o.listo) return;      // mientras carga, sigue a la vista la anterior
+  diVista = diAhora; imgs.forEach((x, k) => x.im.classList.toggle('on', k === diVista));
+}
 function vecinas() {      // por cercanía, primero las de adelante
   const r = [], ad = dv.total ? ADELANTE : 2;      // sin saber cuántas tiene, no se piden muchas de más
   for (let d = 1; d <= ad; d++) {
@@ -189,8 +218,20 @@ function mostrar() {
   for (const k of q) { if (c >= JUNTAS) break; if (!pool.has(k)) { pool.set(k, marco(dv.base, k)); c++; } }
 }
 function drive(m) {
+  if (okDid(m.did) && okPid(m.pid) && !(Date.now() - (malas.get(m.did + '/' + m.pid) || 0) < 60000)) {      // con el id de la diapositiva: como imagen
+    quitarVideo(); quitarPeli(); quitarVisor();
+    pool.forEach(o => o.f.remove()); pool.clear(); dv = null;
+    diM = m; diAhora = m.did + '/' + m.pid; cargarImg(m.did, m.pid);
+    const quedan = new Set([diAhora, diVista]);
+    (Array.isArray(m.vec) ? m.vec : []).filter(okPid).slice(0, 8).forEach(p => { cargarImg(m.did, p); quedan.add(m.did + '/' + p); });
+    imgs.forEach((o, k) => { if (!quedan.has(k)) { o.im.remove(); imgs.delete(k); } });
+    $('stage').hidden = true; $('dr').hidden = false; verImg(); return;
+  }
+  driveMarco(m);
+}
+function driveMarco(m) {
   if (!esDocs(m.base)) return;
-  quitarVideo(); quitarPeli();
+  quitarVideo(); quitarPeli(); soltarImgs();
   const n = Math.max(1, Math.floor(+m.n || 1));
   if (!dv || dv.base !== m.base) {
     soltarDrive(); dv = { base: m.base, n, total: 0, vista: 0 };

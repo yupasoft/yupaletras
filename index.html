@@ -95,7 +95,7 @@ h2{font-size:16px;margin:0}
 .pz .nm{flex:1;min-width:0;text-align:left;padding:9px 12px;font-weight:600;font-size:14.5px}
 .pz .nm small{display:block;color:var(--mute);font:500 11px 'IBM Plex Mono',monospace;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pz .tg{align-self:center;font:500 10px 'IBM Plex Mono',monospace;color:var(--mute);border:1px solid var(--bd);border-radius:5px;padding:1px 5px;margin-right:6px}
-.pz .tg.mia{color:var(--acc);border-color:var(--acc)}
+.pz .tg.mia,.pz .tg.ya{color:var(--acc);border-color:var(--acc)}
 .pz .op{flex:none;width:42px;color:var(--mute);border-left:1px solid var(--bd);font-size:15px}
 .pz .op:hover,.pz .op.on{color:var(--acc)}
 .pz .op:disabled{opacity:.35;cursor:default}
@@ -170,6 +170,7 @@ h2{font-size:16px;margin:0}
 .slide{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:4.5cqw 6cqw;overflow:hidden;
   background:var(--sbg,#000);color:var(--stx,#fff);font-family:var(--sff,Arial),Arial,sans-serif;font-weight:var(--sfw,700);text-align:var(--sal,center);text-shadow:var(--ssh,none)}
 .slide .tx{white-space:pre;line-height:1.25;font-size:calc(var(--fs) * 0.078125cqw)}
+.slide{position:relative}.slide img.im{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .slide .au{margin-top:2cqw;opacity:.85;font-weight:400}
 /* Letra negra con resaltado blanco en cada línea, como las presentaciones de Drive de la iglesia (estilo.resalte) */
 .slide.rs{text-shadow:none}
@@ -658,9 +659,17 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(
    DIAPOSITIVAS: de la letra a las pantallas. Todo recibe la canción S = {titulo, autor, letra, estilo}.
    ===================================================================== */
 const LABEL = /^[\[(]?\s*(coro|verso|estrofa|puente|pre-?\s?coro|intro|interludio|final|outro|estribillo|chorus|verse|bridge)\s*\d*\s*[\])]?\s*:?\s*(x\s*\d+)?$/i;
+/* Diapositiva de imagen dentro de una canción (2026-12-05): un bloque de la letra que es solo «[Imagen de Drive <archivo>/<diapositiva>]».
+   Sale al importar de Drive una diapositiva sin letra pero con imagen; se ve la imagen que da Google de esa diapositiva
+   (la presentación sigue en la carpeta pública de Drive: si la borran de Drive, esa imagen ya no se ve). */
+const IMGRX = /^\[Imagen de Drive ([\w-]{10,100})\/([\w.-]{1,80})\]$/;
+const imgDrive = (x, fmt) => DOCS + x.did + '/export/' + (fmt || 'jpeg') + '?pageid=' + encodeURIComponent(x.pid);
+const marcaImg = x => '[Imagen de Drive ' + x.did + '/' + x.pid + ']';
+const bloqueDe = l => l.img ? marcaImg(l.img) : l.join('\n');
 function lyricSlides(S) {
   const E = S.estilo, out = [];
   for (const b of String(S.letra || '').replace(/\r/g, '').split(/\n[ \t]*(?:\n[ \t]*)+/)) {
+    const im = b.trim().match(IMGRX); if (im) { const a = []; a.img = { did: im[1], pid: im[2] }; out.push(a); continue; }
     let lines = b.split('\n').map(l => l.trim()).filter(Boolean);
     if (E.hideLabels) lines = lines.filter(l => !LABEL.test(l) && !/^\[[^\]]*\]$/.test(l));
     if (!lines.length) continue;
@@ -677,7 +686,7 @@ function allSlides(S) {
   const ls = lyricSlides(S), deck = [];
   if (!ls.length) return deck;
   if (S.estilo.titleSlide && String(S.titulo || '').trim()) deck.push({ type: 'title' });
-  ls.forEach((lines, i) => deck.push({ type: 'lyrics', lines, li: i }));
+  ls.forEach((lines, i) => deck.push(lines.img ? { type: 'imagen', img: lines.img, lines: [], li: i } : { type: 'lyrics', lines, li: i }));
   if (S.estilo.endBlank) deck.push({ type: 'blank' });
   return deck;
 }
@@ -771,6 +780,7 @@ function partesDe(S, s) {      // [{txt, fs, au}] · lo que lleva escrito una di
 function slideEl(S, s) {
   const d = el('div', 'slide' + (S.estilo.resalte ? ' rs' : ''));
   for (const x of partesDe(S, s)) { const t = el('div', 'tx' + (x.au ? ' au' : '')); t.appendChild(el('span', '', x.txt)); t.style.setProperty('--fs', x.fs); d.appendChild(t); }      // el span es para el resaltado por línea
+  if (s.type === 'imagen') { const im = el('img', 'im'); im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.draggable = false; im.alt = 'Imagen de la presentación de Drive'; im.src = imgDrive(s.img); d.appendChild(im); }
   return d;
 }
 function frameEl(S, s) { const f = el('div', 'frame'); f.appendChild(slideEl(S, s)); return f; }
@@ -795,6 +805,8 @@ function libArmar() {
   const dr = D.lista.filter(x => x && okId(x.id)).map(x => { const name = String(x.n || '').replace(/\.pp[ts]x?$/i, '').trim(); return { tipo: 'd', id: x.id, t: x.t === 's' ? 's' : 'p', name, sub: x.c || '', cat: 'd:' + (x.c || '') }; });
   const lo = local.items.map(x => ({ tipo: 'l', x, t: x.t, name: nombreLocal(x), sub: 'Esta computadora' + (x.c ? ' · ' + x.c : ''), cat: 'l:' + x.c }));
   todos = mias.concat(dr, lo).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+  const pasadas = new Set(D.canciones.map(c => c.estilo && c.estilo.origen).filter(Boolean));
+  todos.forEach(i => { i.pasada = i.tipo === 'd' && pasadas.has('d:' + i.id); });
   todos.forEach(i => { i.k = norm(i.name + ' ' + i.sub); i.clave = i.tipo === 'd' ? 'd:' + i.id : i.tipo === 'l' ? 'l:' + i.x.r : null; i.oc = !!i.clave && D.ocultos.has(i.clave); });
 }
 // Canción que vino de un PowerPoint subido «solo para la lista»: no aparece en la Biblioteca
@@ -803,8 +815,8 @@ function libCats() {
   libArmar();
   const sel = $('#cat'), antes = sel.value; sel.textContent = '';
   const o = (v, t) => { const x = el('option', '', t); x.value = v; sel.appendChild(x); };
-  o('*', 'Todo'); o('#mias', 'Creadas en Yupaletras (' + todos.filter(i => i.tipo === 'c').length + ')');
-  if (D.lista.length) o('#drive', 'Todo lo de Drive (' + D.lista.length + ')');
+  o('*', 'Todo'); o('#mias', 'Ya en Yupasoft (' + todos.filter(i => i.tipo === 'c').length + ')');
+  if (D.lista.length) { o('#porpasar', 'En Drive, por pasar a Yupasoft (' + todos.filter(i => i.tipo === 'd' && !i.pasada && !i.oc).length + ')'); o('#drive', 'Todo lo de Drive (' + D.lista.length + ')'); }
   [...new Set(todos.filter(i => i.tipo === 'd').map(i => i.cat))].sort((a, b) => a.localeCompare(b, 'es')).forEach(c => o(c, 'Drive · ' + (c.slice(2) || 'Carpeta principal')));
   if (local.items.length) o('#local', 'Carpeta de la computadora (' + local.items.length + ')');
   [...new Set(todos.filter(i => i.tipo === 'l' && i.x.c).map(i => i.cat))].sort((a, b) => a.localeCompare(b, 'es')).forEach(c => o(c, 'Computadora · ' + c.slice(2)));
@@ -813,7 +825,7 @@ function libCats() {
 }
 function libRender() {
   const palabras = norm($('#q').value).split(/\s+/).filter(Boolean), cat = $('#cat').value;
-  hallados = todos.filter(i => (cat === '#ocultas' ? i.oc : !i.oc) && (cat === '*' || cat === '#ocultas' || i.cat === cat || (cat === '#drive' && i.tipo === 'd') || (cat === '#local' && i.tipo === 'l')) && palabras.every(w => i.k.includes(w)));
+  hallados = todos.filter(i => (cat === '#ocultas' ? i.oc : !i.oc) && (cat === '*' || cat === '#ocultas' || i.cat === cat || (cat === '#drive' && i.tipo === 'd') || (cat === '#porpasar' && i.tipo === 'd' && !i.pasada) || (cat === '#local' && i.tipo === 'l')) && palabras.every(w => i.k.includes(w)));
   const g = $('#lgrid'); g.textContent = '';
   for (const it of hallados) {
     const d = el('div', 'pz'), b = el('button', 'nm', it.name);
@@ -830,8 +842,9 @@ function libRender() {
       tg.title = it.t === 'f' ? 'Foto de la carpeta de esta computadora' : 'Video de la carpeta de esta computadora';
       pie.appendChild(tg);
     } else {
-      if (it.t === 'p') { const tg = el('span', 'tg', 'PPTX'); tg.title = 'Archivo PowerPoint de Drive: se proyecta tal como es, con sus imágenes. Impórtalo si quieres cambiarle la letra o el fondo.'; pie.appendChild(tg); }
-      if (puedeEditar()) op('✎ Editar', 'Editar: la trae a «Crear diapositivas» para cambiarle la letra o el fondo y guardarla en Yupaletras. El archivo de Drive no cambia.', e => importar(it, e.currentTarget)).classList.add('ed');
+      if (it.pasada) { const tg = el('span', 'tg ya', 'YA EN YUPASOFT'); tg.title = 'Ya la pasaste a Yupasoft con «✎ Editar»: búscala con su nombre entre las creadas.'; pie.appendChild(tg); }
+      else if (it.t === 'p') { const tg = el('span', 'tg', 'PPTX'); tg.title = 'Archivo PowerPoint de Drive: se proyecta como imagen, sin animaciones. Con «✎ Editar» le pones tu fondo y queda guardado en Yupasoft.'; pie.appendChild(tg); }
+      if (puedeEditar()) op('✎ Editar', 'Editar: la trae a «Crear diapositivas» sin fondo (las diapositivas con imágenes entran como imagen) para ponerle tu fondo y guardarla en Yupasoft. El archivo de Drive no cambia.', e => importar(it, e.currentTarget)).classList.add('ed');
     }
     if (puedeEditar() && it.tipo !== 'l') {      // compartir la letra de esta sola canción
       const ya = it.tipo === 'c' ? !!it.c.comp : !!D.driveComp[it.id];
@@ -905,7 +918,7 @@ function abrirVista(it) {
   const cab = el('div', 'cab'); cab.appendChild(el('h2', '', it.name));
   const x = el('button', 'bt peq', '✕'); x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = cerrarModal; cab.appendChild(x); c.appendChild(cab);
   const lee = puedeEditar(), nocambia = 'El archivo de Drive no cambia.';
-  c.appendChild(el('div', 'dim', (it.t === 's' ? 'Presentación de Google en Drive' : 'PowerPoint en Drive: se proyecta tal como es') + (it.sub ? ' · ' + it.sub : '')));
+  c.appendChild(el('div', 'dim', (it.t === 's' ? 'Presentación de Google en Drive' : 'PowerPoint en Drive') + ': se proyecta como imagen, sin animaciones' + (it.sub ? ' · ' + it.sub : '') + (puedeEditar() ? '. Para ponerle tu fondo y efectos, usa «✎ Editar» y queda guardada en Yupasoft.' : '')));
   const g = el('div', 'vgrid'), izq = el('div'), marco = el('div', 'vmarco'), nav = el('div', 'vnav'), lista = el('div', 'vlista');
   const ant = el('button', 'bt', '◀'), num = el('span'), sig = el('button', 'bt', '▶');
   ant.setAttribute('aria-label', 'Diapositiva anterior'); sig.setAttribute('aria-label', 'Diapositiva siguiente');
@@ -1101,24 +1114,36 @@ async function irFoto(n) {
 }
 
 /* Importar una presentación de Drive como canción de Yupaletras */
+// De lo que trae yl-drive (todas, imgs, ids): la que tiene letra entra como letra; la que no tiene letra pero sí imagen, como imagen
+function letraImportada(d, id, nombre) {
+  const todas = Array.isArray(d.todas) ? d.todas : [], ids = Array.isArray(d.ids) && d.ids.length === todas.length ? d.ids : null, imgs = Array.isArray(d.imgs) ? d.imgs : [];
+  let b = todas.map((l, i) => Array.isArray(l) && l.length ? l : ids && imgs[i] && /^[\w.-]{1,80}$/.test(ids[i] || '') ? Object.assign([], { img: { did: id, pid: ids[i] } }) : null).filter(Boolean);
+  if (!todas.length && Array.isArray(d.diapos)) b = d.diapos.filter(x => Array.isArray(x) && x.length);
+  if (b.length > 1 && !b[0].img && b[0].length === 1) { const a = norm(b[0][0]).replace(/[^a-z0-9]/g, ''), n = norm(nombre).replace(/[^a-z0-9]/g, ''); if (a && (n.includes(a) || a.includes(n))) b = b.slice(1); }
+  let t = ''; for (const x of b) { const k = (t ? '\n\n' : '') + bloqueDe(x); if (t.length + k.length > LETRA_MAX) break; t += k; }
+  return t;
+}
 function letraDe(diapos, nombre) {
   let dp = (diapos || []).filter(x => Array.isArray(x) && x.length);
   // Si la primera diapositiva es solo el título, no se repite: Yupaletras pone su propia diapositiva de título
   if (dp.length > 1 && dp[0].length === 1) { const a = norm(dp[0][0]).replace(/[^a-z0-9]/g, ''), b = norm(nombre).replace(/[^a-z0-9]/g, ''); if (a && (b.includes(a) || a.includes(b))) dp = dp.slice(1); }
-  return dp.map(x => x.join('\n')).join('\n\n').slice(0, 20000);
+  return dp.map(x => x.join('\n')).join('\n\n').slice(0, LETRA_MAX);
 }
-function aCrear(titulo, diapos) {      // deja la letra en «Crear diapositivas» como canción nueva, sin guardar todavía
-  const letra = letraDe(diapos, titulo);
-  if (!letra) throw new Error('Esa presentación no tiene texto que se pueda copiar (quizá la letra está puesta como imagen).');
-  ed = { id: null, titulo: titulo.slice(0, 120), autor: '', letra, estilo: Object.assign({}, ed.estilo) };
+const LETRA_MAX = 100000;      // la base acepta hasta 100 000 letras por canción (antes 20 000)
+function aCrear(titulo, letra, origen) {      // deja la letra en «Crear diapositivas» como canción nueva, sin guardar todavía
+  if (!letra) throw new Error('Esa presentación no tiene texto ni imágenes que se puedan copiar.');
+  // Sin fondo (negro, letra blanca): el fondo lo elige la persona antes de guardar
+  const E = estiloDe(Object.assign({}, ed.estilo, { bgMode: 'color', c1: '#000000', c2: '#000000', fondo: null, escena: null, video: null, videoNombre: null, textColor: '#ffffff', overlay: 0 }));
+  delete E.soloLista; if (origen) E.origen = origen; else delete E.origen;
+  ed = { id: null, titulo: titulo.slice(0, 120), autor: '', letra, estilo: E };
   sucio = true; llenarForm(); pintarFondos(); edRender(); setTab('crear');
 }
 async function importar(it, boton) {
   if (sucio && !confirm('Tienes cambios sin guardar en «Crear diapositivas». Si importas, se pierden. ¿Continuar?')) return;
   await ocupado(boton, '…', async () => {
     const d = await drive({ accion: 'importar', id: it.id });
-    aCrear(it.name, d.diapos);
-    toast('Importada: elige el fondo y presiona «Guardar en la biblioteca»');
+    aCrear(it.name, letraImportada(d, it.id, it.name), 'd:' + it.id);
+    toast('Importada sin fondo: elige un fondo y presiona «Guardar en la biblioteca». Así queda en Yupasoft.', 6000);
   });
 }
 
@@ -1870,13 +1895,13 @@ function edRender() {
   $('#bDup').hidden = !(guardada && puedeEditar());
   $('#bComp').hidden = !puedeEditar(); $('#bComp').textContent = guardada && guardada.comp ? '🔗 Letra compartida' : '🔗 Compartir letra'; $('#bComp').classList.toggle('on', !!(guardada && guardada.comp));
   $('#bBorrar').hidden = !(guardada && puedeTodo());
-  const nl = deck.filter(s => s.type === 'lyrics').length;
+  const nl = deck.filter(s => s.type === 'lyrics' || s.type === 'imagen').length;
   deck.forEach((s, i) => {
     const c = el('div', 'dp'), f = frameEl(ed, s);
     f.title = 'Proyectar desde aquí'; f.onclick = () => proyectarCancion(ed, i); c.appendChild(f);
     const bar = el('div', 'dpb');
-    bar.appendChild(el('span', '', (i + 1) + (s.type === 'title' ? ' · Título' : s.type === 'blank' ? ' · Vacía' : '')));
-    if (s.type === 'lyrics' && puedeEditar()) {
+    bar.appendChild(el('span', '', (i + 1) + (s.type === 'title' ? ' · Título' : s.type === 'blank' ? ' · Vacía' : s.type === 'imagen' ? ' · Imagen' : '')));
+    if ((s.type === 'lyrics' || s.type === 'imagen') && puedeEditar()) {
       const b = (txt, tip, fn, dis) => { const x = el('button', '', txt); x.title = tip; x.setAttribute('aria-label', tip); x.disabled = !!dis; x.onclick = fn; bar.appendChild(x); };
       b('↑', 'Subir', () => mover(s.li, 'up'), s.li === 0);
       b('↓', 'Bajar', () => mover(s.li, 'down'), s.li === nl - 1);
@@ -1891,9 +1916,9 @@ function mover(i, que) {
   const ls = lyricSlides(ed);
   if (que === 'up' && i > 0) [ls[i - 1], ls[i]] = [ls[i], ls[i - 1]];
   else if (que === 'down' && i < ls.length - 1) [ls[i + 1], ls[i]] = [ls[i], ls[i + 1]];
-  else if (que === 'dup') ls.splice(i, 0, ls[i].slice());
+  else if (que === 'dup') { const c = ls[i].slice(); if (ls[i].img) c.img = ls[i].img; ls.splice(i, 0, c); }
   else if (que === 'del') ls.splice(i, 1);
-  ed.letra = ls.map(l => l.join('\n')).join('\n\n'); $('#fLet').value = ed.letra; sucio = true; edRender();
+  ed.letra = ls.map(bloqueDe).join('\n\n'); $('#fLet').value = ed.letra; sucio = true; edRender();
 }
 function editar(c) {
   if (sucio && ed.id !== c.id && !confirm('Tienes cambios sin guardar en «Crear diapositivas». Si abres otra canción, se pierden. ¿Continuar?')) return;
@@ -2004,9 +2029,13 @@ function enviar() {      // manda a la pantalla el estado completo (sirve tambi�
   if (!pr) { decir({ t: 'nada' }); return; }
   // prox: si la lista sigue con una presentación de Google, la pantalla la va cargando para que el salto sea instantáneo
   const p = colaPos(), x = p >= 0 ? cola.l.items[p + 1] : null, prox = x && x.k === 'd' ? baseDocs(x.id) : null;
-  if (pr.tipo === 'cancion') { const v = videoDe(pr.S.estilo); decir({ t: 'cancion', vars: varsDe(pr.S.estilo), partes: pr.espera ? [] : partesDe(pr.S, pr.deck[pr.i]), rs: !!pr.S.estilo.resalte, ef: EFECTOS.includes(pr.S.estilo.efecto) ? pr.S.estilo.efecto : 'suave', negro: pr.negro, prox,
+  if (pr.tipo === 'cancion') { const v = videoDe(pr.S.estilo); decir({ t: 'cancion', vars: varsDe(pr.S.estilo), partes: pr.espera ? [] : partesDe(pr.S, pr.deck[pr.i]), img: !pr.espera && pr.deck[pr.i] && pr.deck[pr.i].type === 'imagen' ? pr.deck[pr.i].img : null, rs: !!pr.S.estilo.resalte, ef: EFECTOS.includes(pr.S.estilo.efecto) ? pr.S.estilo.efecto : 'suave', negro: pr.negro, prox,
     video: v ? { id: v.id, osc: Math.max(0, Math.min(85, +pr.S.estilo.overlay || 0)) / 100 } : null }); }
-  else if (pr.tipo === 'drive') decir({ t: 'drive', base: pr.base, n: pr.i + 1, total: pr.total || 0, negro: pr.negro, espera: !!pr.espera, prox });
+  else if (pr.tipo === 'drive') {      // con los ids de las diapositivas, la pantalla la muestra como imagen (sin animaciones, la letra siempre se ve)
+    const ids = okId(pr.did) && Array.isArray(pr.ids) && pr.ids.length === pr.total ? pr.ids : null, v = [];
+    if (ids) for (const d of [1, 2, 3, -1, 4, 5, -2]) { const k = pr.i + d; if (k >= 0 && k < ids.length && idDiapo(ids[k])) v.push(ids[k]); }
+    decir({ t: 'drive', base: pr.base, n: pr.i + 1, total: pr.total || 0, did: ids ? pr.did : null, pid: ids && idDiapo(ids[pr.i]) ? ids[pr.i] : null, vec: v, negro: pr.negro, espera: !!pr.espera, prox });
+  }
   else if (pr.tipo === 'video') { try { decir({ t: 'video', archivo: pr.archivo, vk: pr.vk, pausa: pr.pausa, bucle: pr.bucle, negro: pr.negro, espera: !!pr.espera, prox }); } catch (e) { toast('No se pudo mandar el video a la pantalla de proyección.'); } }
   else if (pr.tipo === 'foto') { try { decir({ t: 'foto', archivo: pr.archivo, fk: pr.fk, negro: pr.negro, espera: !!pr.espera, prox }); } catch (e) { toast('No se pudo mandar la foto a la pantalla de proyección.'); } }
   else if (pr.tipo === 'ventana') { decir({ t: 'ventana', vk: pr.vk, negro: pr.negro, espera: !!pr.espera, prox }); darVentana(); }
@@ -2051,7 +2080,8 @@ function pintarTira() {
       const b = el('button'); b.appendChild(el('i', '', String(i + 1)));
       if (pr.tipo === 'cancion') {
         const s0 = pr.deck[i], tx = partesDe(pr.S, s0).map(x => x.txt).join('\n').trim();
-        b.appendChild(el('div', 'tx2 can' + (tx ? '' : ' sin'), tx || (s0.type === 'blank' ? 'Vacía' : 'Sin letra')));
+        if (s0.type === 'imagen') { const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.draggable = false; im.alt = 'Imagen'; im.onerror = () => im.replaceWith(el('div', 'tx2 sin', 'Imagen')); im.src = imgDrive(s0.img); b.appendChild(im); }
+        else b.appendChild(el('div', 'tx2 can' + (tx ? '' : ' sin'), tx || (s0.type === 'blank' ? 'Vacía' : 'Sin letra')));
       }
       else {
         const l = pr.textos[i], hay = l && l.length, tx = el('div', 'tx2' + (hay ? '' : ' sin'), hay ? l.join('\n') : 'Sin texto');
@@ -2089,7 +2119,7 @@ function pintarCtrl() {
   if (pr.tipo === 'cancion') {
     estilar(mini, pr.S.estilo); if (pr.S.estilo.bgMode === 'escena' && pr.S.estilo.mov) mini.style.setProperty('--sbg', bgCss(pr.S.estilo, true));      // aquí también se ve moverse
     mini.appendChild(frameEl(pr.S, pr.deck[pr.i]));
-    const s = pr.deck[pr.i]; txt = s.type === 'title' ? 'Título' : s.type === 'blank' ? 'Diapositiva vacía' : s.lines.join(' / ');
+    const s = pr.deck[pr.i]; txt = s.type === 'title' ? 'Título' : s.type === 'blank' ? 'Diapositiva vacía' : s.type === 'imagen' ? 'Imagen' : s.lines.join(' / ');
     $('#cNum').textContent = (pr.i + 1) + ' / ' + pr.deck.length;
   } else if (pr.tipo === 'drive') {
     const l = pr.textos && pr.textos[pr.i]; txt = l && l.length ? l.join(' / ') : (pr.textos ? 'Diapositiva sin texto' : 'Presentación de Drive');
@@ -2212,7 +2242,7 @@ function editarEnVivo() {
   else if (!esC) { guardar = el('button', 'bt', 'Aplicar y guardar como canción nueva'); guardar.title = 'Queda en la Biblioteca como canción de Yupaletras'; pie.appendChild(guardar); }
   pie.appendChild(aplicar); c.appendChild(pie); velo.appendChild(c);
   velo.addEventListener('mousedown', e => { if (e.target === velo) cerrarModal(); });
-  const letra = () => ta.value.replace(/\r/g, '').slice(0, 20000);
+  const letra = () => ta.value.replace(/\r/g, '').slice(0, LETRA_MAX);
   function poner2() {
     const L = letra(); if (!L.trim()) { toast('Falta la letra'); ta.focus(); return false; }
     if (pr !== act) { toast('Lo que estaba en pantalla ya cambió: no se aplicó.'); cerrarModal(); return false; }
@@ -2411,6 +2441,7 @@ async function buildPptx(S) {
   for (const s of allSlides(S)) {
     const sl = p.addSlide(); sl.background = bg;
     if (s.type === 'lyrics') { const q = plan(S), L = q.L[s.li] || wrap(E, s.lines); sl.addText(shown(E, L.join('\n')), Object.assign({ fontSize: pt(q.fs) }, caja)); }
+    else if (s.type === 'imagen') { const d = await fetch(imgDrive(s.img, 'png')).then(r => r.ok ? r.blob() : null).then(b => b && new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(null); f.readAsDataURL(b); })).catch(() => null); if (d) sl.addImage({ data: d, x: 0, y: 0, w: 13.333, h: 7.5 }); }
     else if (s.type === 'title') {
       const z = titleSizes(S), partes = [{ text: shown(E, z.L.join('\n')), options: { fontSize: pt(z.t), breakLine: !!z.a } }];
       if (z.a) partes.push({ text: String(S.autor).trim(), options: { fontSize: pt(z.a), bold: false } });

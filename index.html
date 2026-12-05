@@ -225,6 +225,11 @@ fieldset.dest .marcar{display:flex;align-items:center;gap:6px;margin-top:6px}
 #suelta{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(5,12,22,.78);pointer-events:none}
 #suelta div{border:3px dashed var(--acc);border-radius:22px;padding:48px 60px;text-align:center;color:#fff;font:700 22px Sora,Inter,sans-serif;background:rgba(12,26,46,.6)}
 #suelta small{display:block;margin-top:8px;font:500 14px Inter,sans-serif;color:#C9D6E6}
+.card.subir{max-width:520px;width:100%}
+.zonaPpt{margin:14px 0 12px;padding:38px 20px;border:2.5px dashed var(--bd);border-radius:16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.zonaPpt b{display:block;font:700 18px Sora,Inter,sans-serif}.zonaPpt small{display:block;margin-top:6px;color:var(--mute)}
+.zonaPpt:hover,.zonaPpt:focus-visible,.zonaPpt.encima{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);outline:none}
+.card.subir .fila{align-items:center;justify-content:center;gap:12px}
 .pptl{display:grid;gap:6px;max-height:42vh;overflow:auto;margin-top:12px}
 .pptl div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;font-size:13.5px;white-space:pre-line}
 .pptl i{font:600 11px 'IBM Plex Mono',monospace;font-style:normal;color:var(--mute)}
@@ -239,8 +244,8 @@ fieldset.dest .marcar{display:flex;align-items:center;gap:6px;margin-top:6px}
 .velo .fila{margin-top:16px;justify-content:flex-end}
 /* Vista previa de una presentación de Drive */
 .velo .card.vista{width:min(1180px,100%)}
-.vista .cab{display:flex;align-items:flex-start;gap:12px}
-.vista .cab h2{flex:1;min-width:0;font-size:18px}
+.vista .cab,.subir .cab{display:flex;align-items:flex-start;gap:12px}
+.vista .cab h2,.subir .cab h2{flex:1;min-width:0;font-size:18px}
 .vgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-top:14px}
 .vmarco{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--bd)}
 .vmarco iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -349,7 +354,7 @@ fieldset.dest .marcar{display:flex;align-items:center;gap:6px;margin-top:6px}
         <button class="bt" id="bAct" title="Vuelve a leer la carpeta de Drive">↻ Actualizar</button>
         <button class="bt" id="bCarp" aria-haspopup="menu" title="La carpeta de Drive de la organización y proyectar una presentación por su enlace">☁ Drive ▾</button>
         <button class="bt" id="bLocal" hidden title="Elige una carpeta de esta computadora o de la red: se leen sus fotos y videos">Carpeta de la computadora</button>
-        <button class="bt" id="bPpt" hidden title="Sube un PowerPoint (.pptx) de esta computadora. También puedes arrastrarlo a esta pantalla">⤒ Subir PowerPoint</button>
+        <button class="bt" id="bPpt" hidden title="Sube un PowerPoint (.pptx) de esta computadora: elígelo desde una carpeta o arrástralo">⤒ Subir PowerPoint</button>
         <input type="file" id="fPpt" accept=".pptx,.ppsx,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple hidden>
       </div>
       <div class="fila" id="lpc" hidden><span class="dim" id="lpcT"></span><button class="bt pri" id="lpcB">Permitir</button></div>
@@ -956,10 +961,11 @@ function abrirVista(it) {
   const traer = copia => {
     if (!diapos) return;
     if (sucio && !confirm('Tienes cambios sin guardar en «Crear diapositivas». Si traes esta canción, se pierden. ¿Continuar?')) return;
-    cerrarModal(); aCrear(copia ? (it.name + ' (otra letra)') : it.name, diapos);
-    toast(copia ? 'Copia lista: cambia la letra y presiona «Guardar en la biblioteca»' : 'Lista para modificar: corrige la letra y presiona «Guardar en la biblioteca»');
+    const nom = copia ? (it.name + ' (otra letra)') : it.name;
+    cerrarModal(); aCrear(nom, letraImportada(dat, it.id, it.name), copia ? null : 'd:' + it.id);      // cada diapositiva en su lugar (2026-12-05: antes llegaba toda junta)
+    toast(copia ? 'Copia lista: cambia la letra y presiona «Guardar en la biblioteca»' : 'Importada sin fondo: elige un fondo y presiona «Guardar en la biblioteca». Así queda en Yupasoft.', 6000);
   };
-  let diapos = null;
+  let diapos = null, dat = null;
   bMod.onclick = () => traer(false); bDup.onclick = () => traer(true);
 
   lista.appendChild(el('div', 'dim', lee ? 'Leyendo la letra…' : 'La letra no está disponible en modo de solo lectura.'));
@@ -967,9 +973,9 @@ function abrirVista(it) {
   velo.vivo = () => vivo; const obs = new MutationObserver(() => { if (!velo.isConnected) { vivo = false; obs.disconnect(); } }); obs.observe($('#modal'), { childList: true });
   if (lee) drive({ accion: 'importar', id: it.id }).then(d => {
     if (!vivo) return;
-    diapos = (d.diapos || []).filter(l => Array.isArray(l) && l.length);
+    dat = d; diapos = (d.diapos || []).filter(l => Array.isArray(l) && l.length);
     textos = Array.isArray(d.todas) ? d.todas : diapos; ids = Array.isArray(d.ids) ? d.ids : null; llenar(textos.map(l => (l || []).join('\n')));
-    bMod.disabled = bDup.disabled = !diapos.length; pintar();
+    bMod.disabled = bDup.disabled = !letraImportada(d, it.id, it.name); pintar();
   }).catch(e => { if (!vivo) return; lista.textContent = ''; lista.appendChild(el('div', 'dim', 'No se pudo leer la letra: ' + (e.message || 'error') + ' Igual puedes proyectarla.')); });
 }
 
@@ -1308,12 +1314,33 @@ function decidirPptx(r) {
     (c.querySelector('.bt.pri') || c).focus();
   });
 }
-$('#bPpt').onclick = () => { pptDesde = 'lib'; $('#fPpt').click(); };
-$('#pPpt').onclick = () => { pptDesde = 'lista'; $('#fPpt').click(); };
-$('#fPpt').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) subirPptx(f); });
+// «⤒ Subir PowerPoint» ofrece las dos formas (pedido de Christian, 2026-12-05): elegirlo desde una carpeta o arrastrarlo al recuadro
+function abrirSubir(desde) {
+  if (!puedeEditar()) { toast(SINPERMISO); return; }
+  pptDesde = desde;
+  const velo = el('div', 'velo'), c = el('div', 'card subir');
+  const cab = el('div', 'cab'); cab.appendChild(el('h2', '', '⤒ Subir PowerPoint'));
+  const x = el('button', 'bt peq', '✕'); x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = cerrarModal; cab.appendChild(x); c.appendChild(cab);
+  const zona = el('div', 'zonaPpt'); zona.id = 'zonaPpt'; zona.tabIndex = 0; zona.setAttribute('role', 'button');
+  zona.appendChild(el('b', '', 'Arrastra aquí el PowerPoint'));
+  zona.appendChild(el('small', '', 'Archivo .pptx (puedes soltar varios a la vez)'));
+  const elegir = el('button', 'bt pri', '📁 Elegir desde una carpeta'); elegir.id = 'pptElegir'; elegir.onclick = () => $('#fPpt').click();
+  zona.onclick = () => $('#fPpt').click(); zona.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fPpt').click(); } };
+  ['dragenter', 'dragover'].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); e.stopPropagation(); zona.classList.add('encima'); }));
+  zona.addEventListener('dragleave', e => { if (!zona.contains(e.relatedTarget)) zona.classList.remove('encima'); });
+  zona.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); zona.classList.remove('encima'); const f = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (f.length) { cerrarModal(); subirPptx(f); } });
+  c.appendChild(zona);
+  const fila = el('div', 'fila'); fila.appendChild(el('span', 'dim', 'o')); fila.appendChild(elegir); c.appendChild(fila);
+  c.appendChild(el('p', 'dim', 'Después eliges si se guarda tal como está o si lo editas. ' + (desde === 'lista' ? 'Viene marcado para que vaya solo a esta lista.' : 'Va a la Biblioteca.') + ' El archivo no se sube: solo su letra y su fondo.'));
+  velo.appendChild(c); velo.addEventListener('mousedown', e => { if (e.target === velo) cerrarModal(); });
+  $('#modal').textContent = ''; $('#modal').appendChild(velo); elegir.focus();
+}
+$('#bPpt').onclick = () => abrirSubir('lib');
+$('#pPpt').onclick = () => abrirSubir('lista');
+$('#fPpt').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) { if ($('#zonaPpt')) cerrarModal(); subirPptx(f); } });
 {
   let n = 0; const hayArchivo = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-  document.addEventListener('dragenter', e => { if (!hayArchivo(e) || !puedeEditar() || $('#app').hidden) return; n++; $('#suelta').hidden = false; });
+  document.addEventListener('dragenter', e => { if (!hayArchivo(e) || !puedeEditar() || $('#app').hidden || $('#zonaPpt')) return; n++; $('#suelta').hidden = false; });
   document.addEventListener('dragleave', e => { if (!hayArchivo(e)) return; n = Math.max(0, n - 1); if (!n) $('#suelta').hidden = true; });
   document.addEventListener('dragover', e => { if (hayArchivo(e) && puedeEditar()) e.preventDefault(); });
   document.addEventListener('drop', e => {

@@ -21,6 +21,21 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 /* Letra negra con resaltado blanco en cada línea (igual que en index.html) */
 .slide.rs{text-shadow:none}
 .slide.rs .tx span{background:#fff;color:#000;padding:.06em .22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Efectos al aparecer la letra (se eligen en «Crear»: estilo.efecto). --k = número de línea, para que entren una tras otra */
+/* cada línea va en su propio bloque (.ln) para poder entrar por separado */
+.slide .ln{display:block}
+@keyframes efSuave{from{opacity:0;transform:translateY(.55em)}to{opacity:1;transform:none}}
+@keyframes efFundido{from{opacity:0}to{opacity:1}}
+@keyframes efZoom{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes efDesliza{from{opacity:0;transform:translateX(-1.2em)}to{opacity:1;transform:none}}
+@keyframes efEnfoque{from{opacity:0;filter:blur(.35em);transform:scale(1.04)}to{opacity:1;filter:none;transform:none}}
+.slide.ef-suave .ln{animation:efSuave .65s cubic-bezier(.2,.8,.2,1) calc(var(--k,0) * 90ms) both}
+.slide.ef-lineas .ln{animation:efSuave .55s cubic-bezier(.2,.8,.2,1) calc(var(--k,0) * 380ms) both}
+.slide.ef-fundido .ln{animation:efFundido .7s ease both}
+.slide.ef-zoom .ln{animation:efZoom .6s cubic-bezier(.2,.9,.25,1.15) calc(var(--k,0) * 70ms) both}
+.slide.ef-deslizar .ln{animation:efDesliza .6s cubic-bezier(.2,.8,.2,1) calc(var(--k,0) * 110ms) both}
+.slide.ef-enfoque .ln{animation:efEnfoque .8s ease-out calc(var(--k,0) * 90ms) both}
+@media (prefers-reduced-motion:reduce){.slide .ln{animation:none!important}}
 /* El fondo va en el marco, que no se vuelve a crear al cambiar de diapositiva: así un fondo con movimiento no se reinicia */
 #stage{position:relative;background:var(--sbg,#000)}
 #stage .slide{position:relative;z-index:2;background:transparent}
@@ -103,13 +118,18 @@ function ponerVideo(v) {
     const p = e.play(); if (p && p.catch) p.catch(() => { });
   }).catch(() => { });
 }
+let ultLetra = '';
 function cancion(m) {
   const st = $('stage'); st.querySelectorAll('.slide').forEach(x => x.remove());
   ponerVideo(m.video);
   VARS.forEach(k => { const v = m.vars && m.vars[k]; if (typeof v === 'string' && puesto[k] !== v) { puesto[k] = v; st.style.setProperty(k, v); } });      // el fondo no se vuelve a poner si es el mismo
-  const d = document.createElement('div'); d.className = 'slide' + (m.rs ? ' rs' : '');
+  // El efecto solo se ve cuando cambia la letra (no al volver de pantalla negra ni al cambiar el fondo)
+  const ef = /^(suave|lineas|fundido|zoom|deslizar|enfoque)$/.test(m.ef || 'suave') ? (m.ef || 'suave') : '', firma = JSON.stringify(m.partes || []);
+  const d = document.createElement('div'); d.className = 'slide' + (m.rs ? ' rs' : '') + (ef && firma !== ultLetra ? ' ef-' + ef : ''); ultLetra = firma;
+  let k = 0;
   for (const p of (m.partes || [])) {
-    const t = document.createElement('div'); t.className = 'tx' + (p.au ? ' au' : ''); const sp = document.createElement('span'); sp.textContent = String(p.txt || ''); t.appendChild(sp);
+    const t = document.createElement('div'); t.className = 'tx' + (p.au ? ' au' : '');
+    for (const linea of String(p.txt || '').split(/\n/)) { const ln = document.createElement('div'); ln.className = 'ln'; ln.style.setProperty('--k', k++); const sp = document.createElement('span'); sp.textContent = linea || ' '; ln.appendChild(sp); t.appendChild(ln); }
     t.style.setProperty('--fs', +p.fs || 40); d.appendChild(t);
   }
   st.appendChild(d);

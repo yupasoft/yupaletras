@@ -62,17 +62,24 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #negro{position:absolute;inset:0;z-index:6;background:#000}
 /* Sin nada proyectado: noche azul con luces suaves que se mueven y la cruz blanca con un brillo turquesa que respira.
    Sin textos ni botones. (Christian la pidió «más llamativa» el 2026-12-05; antes era la cruz al 6 % sobre azul liso) */
-.cruz{position:absolute;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;container-type:size;background:radial-gradient(120% 90% at 50% 45%,#16305A 0%,#0C1A2E 58%,#070F1C 100%)}
-.cruz::before,.cruz::after{content:'';position:absolute;border-radius:50%;filter:blur(7cqmin);mix-blend-mode:screen;pointer-events:none}
-.cruz::before{width:72cqmin;height:72cqmin;left:-16cqmin;top:-22cqmin;background:#2ED3B7;opacity:.17;animation:czA 24s ease-in-out infinite alternate}
-.cruz::after{width:62cqmin;height:62cqmin;right:-16cqmin;bottom:-24cqmin;background:#F2A93B;opacity:.14;animation:czB 28s ease-in-out infinite alternate}
+/* Fondo de noche, el mismo en la pantalla de espera y en la de la cruz (pedido de Christian, 2026-12-05: «el fondo igual, que solo cambie
+   la cruz o las palabras»): azul de noche, tres luces que se mueven y puntitos. Va al compás del reloj (compas()): al pasar de una pantalla a
+   otra, aquí o en la ventana de Yupaletras, el fondo sigue donde estaba. Yupavideo dibuja el mismo en su placa (dibujarNoche). */
+.noche{container-type:size;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#16305A 0%,#0C1A2E 55%,#070F1C 100%)}
+.noche>.luz{position:absolute;border-radius:50%;filter:blur(8cqmin);mix-blend-mode:screen;pointer-events:none}
+.noche>.l1{width:70cqmin;height:70cqmin;left:-12cqmin;top:-18cqmin;background:#2ED3B7;opacity:.28;animation:espA 22s ease-in-out infinite alternate}
+.noche>.l2{width:60cqmin;height:60cqmin;right:-14cqmin;bottom:-20cqmin;background:#F2A93B;opacity:.22;animation:espB 26s ease-in-out infinite alternate}
+.noche>.l3{width:50cqmin;height:50cqmin;left:40%;top:55%;background:#5B7CFF;opacity:.2;animation:espA 30s ease-in-out infinite alternate-reverse}
+.noche>.grano{position:absolute;inset:0;pointer-events:none;background:radial-gradient(#ffffff14 1px,transparent 1.5px) 0 0/4cqmin 4cqmin;mask-image:radial-gradient(circle at 50% 50%,#000 0,transparent 75%);animation:espG 40s linear infinite}
+@keyframes espA{to{transform:translate(18cqmin,14cqmin) scale(1.15)}}
+@keyframes espB{to{transform:translate(-16cqmin,-12cqmin) scale(1.1)}}
+@keyframes espG{to{background-position:4cqmin 40cqmin}}
+.cruz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .cruz .halo{position:absolute;width:64cqmin;height:64cqmin;border-radius:50%;background:radial-gradient(circle,rgba(46,211,183,.3),rgba(46,211,183,.08) 45%,transparent 68%);animation:czH 7s ease-in-out infinite}
-.cruz svg{position:relative;display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);filter:drop-shadow(0 0 1.8cqmin rgba(46,211,183,.75)) drop-shadow(0 0 .5cqmin rgba(255,255,255,.6));animation:czR 7s ease-in-out infinite}
-@keyframes czA{to{transform:translate(20cqmin,14cqmin) scale(1.12)}}
-@keyframes czB{to{transform:translate(-16cqmin,-12cqmin) scale(1.1)}}
+.cruz svg{position:relative;z-index:1;display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);filter:drop-shadow(0 0 1.8cqmin rgba(46,211,183,.75)) drop-shadow(0 0 .5cqmin rgba(255,255,255,.6));animation:czR 7s ease-in-out infinite}
 @keyframes czH{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.08);opacity:1}}
 @keyframes czR{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.68;transform:scale(1.03)}}
-@media (prefers-reduced-motion:reduce){.cruz *,.cruz::before,.cruz::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.cruz *,.noche>*{animation:none!important}}
 #guia{z-index:7}
 #guia small{position:absolute;left:0;right:0;bottom:24px;padding:0 24px;text-align:center;color:#9BB0C9;font-size:15px}
 #pista{position:fixed;left:50%;bottom:5%;translate:-50% 0;z-index:20;padding:9px 18px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font:600 16px system-ui,Segoe UI,Arial,sans-serif;pointer-events:none;opacity:0;transition:opacity .5s}
@@ -91,7 +98,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
   <div id="ft" hidden></div>
   <div id="tapa"></div>
   <div id="negro" hidden></div>
-  <div id="guia" class="cruz"><div class="halo"></div>
+  <div id="guia" class="cruz noche"><div class="luz l1"></div><div class="luz l2"></div><div class="luz l3"></div><div class="grano"></div><div class="halo"></div>
     <svg viewBox="0 0 1300 1300" aria-hidden="true"><path fill="#fff" d="M610 340h80v180h145v80H690v360h-80V600H465v-80h145z"/></svg>
     <small id="estado" hidden></small>
   </div>
@@ -101,6 +108,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+// El fondo de noche al compás del reloj: el mismo lugar de las luces y los puntitos que en el Proyector Yupasoft y en la placa de Yupavideo
+function compas() { try { document.querySelectorAll('.noche>.luz,.noche>.grano').forEach(e => e.getAnimations().forEach(a => { const t = Date.now(); if (Math.abs((a.currentTime || 0) - t) > 60) a.currentTime = t; })); } catch (e) { } }
+setInterval(compas, 2000); requestAnimationFrame(compas);
 const canal = 'BroadcastChannel' in window ? new BroadcastChannel('yl_proyector') : null;
 const decir = m => { if (canal) canal.postMessage(m); };
 let hay = false;      // hay algo en pantalla
@@ -283,11 +293,11 @@ if (canal) canal.onmessage = e => {
   if (m.t === 'ping') { decir({ t: 'hola' }); return; }
   if (m.t === 'cerrar') { (marco_ || window).close(); return; }
   if (m.t !== 'ventana') quitarVentana();
-  if (m.t === 'nada') { hay = false; quitarVideo(); quitarPeli(); quitarFoto(); soltarDrive(); siguiente(null); quitarVisor(); $('stage').hidden = true; $('dr').hidden = true; $('negro').hidden = true; $('guia').hidden = false; return; }
+  if (m.t === 'nada') { hay = false; quitarVideo(); quitarPeli(); quitarFoto(); soltarDrive(); siguiente(null); quitarVisor(); $('stage').hidden = true; $('dr').hidden = true; $('negro').hidden = true; $('guia').hidden = false; requestAnimationFrame(compas); return; }
   if (m.t === 'cancion') cancion(m); else if (m.t === 'drive') drive(m); else if (m.t === 'visor') visor(m); else if (m.t === 'video') peli(m); else if (m.t === 'foto') foto(m); else if (m.t === 'ventana') ventana(m); else return;
   if (m.t !== 'foto') quitarFoto();
   siguiente(m.prox);
-  hay = true; $('guia').hidden = !(m.espera && m.t !== 'cancion'); $('negro').hidden = !m.negro;      // «En espera» en lo de Drive: la pantalla de la cruz encima
+  hay = true; $('guia').hidden = !(m.espera && m.t !== 'cancion'); requestAnimationFrame(compas); $('negro').hidden = !m.negro;      // «En espera» en lo de Drive: la pantalla de la cruz encima
 };
 else { $('estado').textContent = 'Este navegador no permite conectar las dos ventanas. Usa Chrome o Edge.'; $('estado').hidden = false; }
 

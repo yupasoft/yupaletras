@@ -465,6 +465,7 @@ fieldset.dest .marcar{display:flex;align-items:center;gap:6px;margin-top:6px}
             <span class="dim sep" id="count" style="margin-left:0;margin-right:auto"></span>
             <button class="bt pri" id="bGuardar">Guardar en la biblioteca</button>
             <button class="bt" id="bShow">▶ Proyectar</button>
+            <button class="bt" id="bALista" title="La agrega a la lista de reproducción (si es nueva o tiene cambios, primero la guarda en la biblioteca)">＋ Agregar a la lista</button>
             <button class="bt" id="bNueva">Nueva</button>
             <button class="bt" id="bDup" hidden title="Hace una copia para cambiarle la letra sin tocar la original">Duplicar</button>
             <button class="bt" id="bComp" title="Crea un enlace de solo lectura con la letra de esta canción, para leerla o imprimirla sin usuario ni clave">🔗 Compartir letra</button>
@@ -835,7 +836,7 @@ function libRender() {
   for (const it of hallados) {
     const d = el('div', 'pz'), b = el('button', 'nm', it.name);
     if (it.sub) b.appendChild(el('small', '', it.sub));
-    b.title = 'Proyectar en la pantalla de proyección'; b.onclick = () => proyectar(it); d.appendChild(b);
+    b.title = it.tipo === 'd' ? (puedeEditar() ? 'Abrir en «Crear diapositivas» para revisarla, ponerle fondo y guardarla en Yupasoft' : 'Se proyecta después de pasarla a Yupasoft') : 'Proyectar en la pantalla de proyección'; b.onclick = () => proyectar(it); d.appendChild(b);
     // El nombre arriba, a todo lo ancho; abajo la etiqueta y las opciones (pedido de Christian, 2026-12-05: «el nombre está muy angosto»)
     const pie = el('div', 'ops'); d.appendChild(pie);
     const op = (txt, tip, fn) => { const x = el('button', 'op', txt); x.title = tip; x.setAttribute('aria-label', tip); x.onclick = fn; pie.appendChild(x); return x; };
@@ -860,7 +861,7 @@ function libRender() {
       if (it.oc) op('↩ Volver a mostrar', 'Vuelve a aparecer en la Biblioteca', e => ocultar(it, false, e.currentTarget)).classList.add('ed');
       else op('🗑', it.tipo === 'c' ? 'Eliminar de la biblioteca' : 'Quitar de la biblioteca (el archivo no se borra)', e => eliminarDeBib(it, e.currentTarget)).classList.add('del');
     }
-    if (puedeEditar() && !it.oc) op('＋', 'Agregar a la lista de reproducción', () => aLista(it.tipo === 'c' ? { k: 'c', id: it.c.id, n: it.name } : it.tipo === 'l' ? { k: 'l', t: it.t, r: it.x.r, n: it.name } : { k: 'd', id: it.id, t: it.t, n: it.name })).classList.add('mas');      // solo quien puede editar arma listas
+    if (puedeEditar() && !it.oc && it.tipo !== 'd') op('＋', 'Agregar a la lista de reproducción', () => aLista(it.tipo === 'c' ? { k: 'c', id: it.c.id, n: it.name } : it.tipo === 'l' ? { k: 'l', t: it.t, r: it.x.r, n: it.name } : { k: 'd', id: it.id, t: it.t, n: it.name })).classList.add('mas');      // solo quien puede editar arma listas
     g.appendChild(d);
   }
   $('#lcount').textContent = todos.length ? hallados.length + ' de ' + todos.length : '';
@@ -912,7 +913,10 @@ $('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && hallados.len
 function proyectar(it) {
   if (it.tipo === 'c') proyectarCancion({ id: it.c.id, titulo: it.c.titulo, autor: it.c.autor || '', letra: it.c.letra, estilo: estiloDe(it.c.estilo) }, 0);
   else if (it.tipo === 'l') proyectarLocal(it.x, it.name);
-  else abrirVista(it);
+  // Lo de Drive ya no se proyecta directo desde la Biblioteca (pedido de Christian, 2026-12-05): se abre en «Crear diapositivas»,
+  // ahí se revisa, se le pone fondo y se guarda en Yupasoft; lo guardado es lo que se proyecta.
+  else if (puedeEditar()) { toast('Abriendo «' + it.name + '» en «Crear diapositivas»…', 20000); importar(it, el('button')); }
+  else toast('Lo de Drive se proyecta después de pasarlo a Yupasoft. Pide a quien edita que lo abra y lo guarde.', 6000);
 }
 
 /* Vista previa de una presentación de Drive: ver sus diapositivas y su letra antes de proyectarla,
@@ -1918,7 +1922,7 @@ function edRender() {
   const guardada = ed.id && D.canciones.find(c => c.id === ed.id);
   $('#edEstado').textContent = !puedeEditar() ? 'Solo lectura' : guardada ? (sucio ? 'Editando · cambios sin guardar' : 'Guardada en la biblioteca') : (sucio ? 'Canción nueva · sin guardar' : 'Canción nueva');
   $('#bGuardar').hidden = !puedeEditar(); $('#bGuardar').textContent = guardada ? 'Guardar cambios' : 'Guardar en la biblioteca';
-  $('#bNueva').hidden = !puedeEditar();
+  $('#bNueva').hidden = !puedeEditar(); $('#bALista').hidden = !puedeEditar();
   $('#bDup').hidden = !(guardada && puedeEditar());
   $('#bComp').hidden = !puedeEditar(); $('#bComp').textContent = guardada && guardada.comp ? '🔗 Letra compartida' : '🔗 Compartir letra'; $('#bComp').classList.toggle('on', !!(guardada && guardada.comp));
   $('#bBorrar').hidden = !(guardada && puedeTodo());
@@ -1972,6 +1976,12 @@ async function guardarCancion() {
   return c;
 }
 $('#bGuardar').onclick = e => ocupado(e.currentTarget, 'Guardando…', async () => { await guardarCancion(); toast('Guardada: ya aparece en la Biblioteca'); });
+// «＋ Agregar a la lista» desde Crear (pedido de Christian, 2026-12-05): lo nuevo o con cambios se guarda primero
+$('#bALista').onclick = e => ocupado(e.currentTarget, 'Guardando…', async () => {
+  let k = ed.id && D.canciones.find(c => c.id === ed.id);
+  if (!k || sucio) k = await guardarCancion();
+  aLista({ k: 'c', id: k.id, n: k.titulo });
+});
 // Compartir la letra desde «Crear»: una canción nueva o con cambios se guarda primero (el enlace muestra lo guardado)
 $('#bComp').onclick = e => ocupado(e.currentTarget, 'Guardando…', async () => {
   let k = ed.id && D.canciones.find(c => c.id === ed.id);

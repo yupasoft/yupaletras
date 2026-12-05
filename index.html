@@ -82,7 +82,12 @@ h2{font-size:16px;margin:0}
 /* Biblioteca */
 .lbar .busca{flex:1 1 300px}
 .lbar .sel{flex:0 1 250px}
-#lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:8px;margin-top:14px}
+#lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:14px}
+/* Tarjeta de la Biblioteca: el nombre arriba, a todo lo ancho, y abajo una franja con la etiqueta a la izquierda y las opciones a la derecha */
+#lgrid .pz{flex-direction:column}
+#lgrid .pz .nm{flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:11px 14px 10px;font-size:15px;line-height:1.3}
+#lgrid .pz .ops{display:flex;align-items:stretch;justify-content:flex-end;border-top:1px solid var(--bd);min-height:38px}
+#lgrid .pz .ops .tg{margin:0 auto 0 12px}
 #lpc{margin-top:12px}
 .pz{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;min-height:52px}
 .pz:hover{border-color:var(--acc)}
@@ -814,16 +819,18 @@ function libRender() {
     const d = el('div', 'pz'), b = el('button', 'nm', it.name);
     if (it.sub) b.appendChild(el('small', '', it.sub));
     b.title = 'Proyectar en la pantalla de proyección'; b.onclick = () => proyectar(it); d.appendChild(b);
-    const op = (txt, tip, fn) => { const x = el('button', 'op', txt); x.title = tip; x.setAttribute('aria-label', tip); x.onclick = fn; d.appendChild(x); return x; };
+    // El nombre arriba, a todo lo ancho; abajo la etiqueta y las opciones (pedido de Christian, 2026-12-05: «el nombre está muy angosto»)
+    const pie = el('div', 'ops'); d.appendChild(pie);
+    const op = (txt, tip, fn) => { const x = el('button', 'op', txt); x.title = tip; x.setAttribute('aria-label', tip); x.onclick = fn; pie.appendChild(x); return x; };
     if (it.tipo === 'c') {
-      d.appendChild(el('span', 'tg mia', 'CREADA'));
+      pie.appendChild(el('span', 'tg mia', 'CREADA'));
       const e1 = op(puedeEditar() ? '✎ Editar' : '✎', puedeEditar() ? 'Editar la letra, el fondo y el estilo' : 'Ver', () => editar(it.c)); if (puedeEditar()) e1.classList.add('ed');
     } else if (it.tipo === 'l') {
       const tg = el('span', 'tg', it.t === 'f' ? 'FOTO' : 'VIDEO');
       tg.title = it.t === 'f' ? 'Foto de la carpeta de esta computadora' : 'Video de la carpeta de esta computadora';
-      d.appendChild(tg);
+      pie.appendChild(tg);
     } else {
-      if (it.t === 'p') { const tg = el('span', 'tg', 'PPTX'); tg.title = 'Archivo PowerPoint de Drive: se proyecta tal como es, con sus imágenes. Impórtalo si quieres cambiarle la letra o el fondo.'; d.appendChild(tg); }
+      if (it.t === 'p') { const tg = el('span', 'tg', 'PPTX'); tg.title = 'Archivo PowerPoint de Drive: se proyecta tal como es, con sus imágenes. Impórtalo si quieres cambiarle la letra o el fondo.'; pie.appendChild(tg); }
       if (puedeEditar()) op('✎ Editar', 'Editar: la trae a «Crear diapositivas» para cambiarle la letra o el fondo y guardarla en Yupaletras. El archivo de Drive no cambia.', e => importar(it, e.currentTarget)).classList.add('ed');
     }
     if (puedeEditar() && it.tipo !== 'l') {      // compartir la letra de esta sola canción
